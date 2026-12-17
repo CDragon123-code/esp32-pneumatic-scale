@@ -1,4 +1,4 @@
-<h1 align="center">ESP32 气动称量器</h1>
+<h1 align="center">ESP32-2432S028 气动称量器</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Board-ESP32--2432S028R%20(CYD)-0E766A?style=flat-square" alt="ESP32-2432S028R (CYD)">
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  基于 ESP32-2432S028R（CYD）的触摸屏气动点胶称量控制器：HX711 闭环称重 + 光耦隔离脚踏控制 + WiFi OTA / 遥测，支持校准、预设、统计与称量记录。
+  基于 ESP32-2432S028（CYD，2.8 寸 320×240 电阻触摸屏）的气动点胶称量控制器：HX711 闭环称重 + 光耦隔离脚踏控制 + WiFi OTA / 遥测，支持校准、预设、统计与称量记录。
 </p>
 
 <p align="center">
@@ -75,7 +75,44 @@
 - **TCP 8888 遥测**：待机 1 Hz、出胶阶段 10 Hz 推送 `[SCALE]` 行；发送 `LOGCSV` 可按从旧到新导出全部称量记录 CSV。
 - **响应优化**：触摸按下瞬间执行动作；断开记录改为「先刷屏、后落盘」，STOP 后界面约 0.1 s 回到 START 状态。
 
-## 硬件与接线
+## 开发板与硬件接线
+
+### ESP32-2432S028（CYD）开发板
+
+ESP32-2432S028 是一块集成 2.8 寸 240×320 电阻触摸 TFT 的 ESP32 开发板（俗称 CYD）。板载资源与参数（参考 [DFRobot 社区开发板资料](https://mc.dfrobot.com.cn/article-315250.html)，并结合本项目实机核对）：
+
+| 项目 | 参数 |
+| --- | --- |
+| 主控 | ESP32-WROOM-32 / ESP32-D0WD-V3，双核 240 MHz，集成 WiFi + 蓝牙 |
+| 存储 | 520 KB SRAM、448 KB ROM、4 MB Flash（本机无 PSRAM） |
+| 显示 | 2.8 寸 240×320 TFT 液晶（ILI9341），本固件横屏使用为 320×240 |
+| 触摸 | 电阻式触摸（XPT2046） |
+| 板载外设 | 背光控制（IO21）、扬声器功放驱动（IO26）、光敏电路（IO34）、RGB LED（IO17 / IO4 / IO16）、TF 卡槽（IO5 / IO23 / IO18 / IO19） |
+| 接口 | Type-C + Micro USB、BOOT / RST 按键、2 组 4P 1.25 mm 扩展 IO 接口 |
+
+<p align="center">
+  <img src="docs/images/board_esp32-2432s028_pinout.png" alt="ESP32-2432S028 开发板引脚与板载资源图" width="640">
+</p>
+
+> 不同批次 CYD 的引脚丝印 / 标注可能略有差异，本项目实际使用的引脚以 [hx711_cyd_wiring_diagram.html](hx711_cyd_wiring_diagram.html) 与下方引脚分配表为准（例如 IO21 在本机实测为背光脚，IO22 / IO27 用作点胶输出与 HX711 时钟）。
+
+### 实物参考
+
+| 正面（上电运行主菜单） | 背面（ESP32-2432S028R 主板） |
+| --- | --- |
+| <img src="docs/images/board_front.jpg" width="260"> | <img src="docs/images/board_back.jpg" width="260"> |
+| ESP32-2432S028 + HX711 模块 + 称重传感器 + 光耦隔离模块 | 主板背面丝印 `ESP32-2432S028R`，ESP32-WROOM-32 模组与 Type-C / Micro USB 接口 |
+
+### HX711 称重模块
+
+| 模块参数与引脚说明 | 传感器与 HX711 接线示意 |
+| --- | --- |
+| <img src="docs/images/hx711_features.png" width="360"> | <img src="docs/images/hx711_wiring.png" width="360"> |
+| 工作电压 2.6~5.5 V DC，可选 10 Hz / 80 Hz 输出速率，抑制 50/60 Hz 工频干扰 | 称重传感器 → HX711 模块 → MCU，本项目使用通道 A（E+ / E- / A+ / A-） |
+
+> 注意：HX711 通用供电范围为 2.6~5.5 V，接线示意图中可能出现 5 V 标注；**本项目 HX711 的 VCC 接 3.3 V**（避免 DOUT 输出 5 V 电平导致 ESP32 无法识别），本固件按 10 Hz 数据速率使用。传感器线色请以实物为准，常见对应关系为红 E+ / 黑 E- / 白 A- / 绿 A+。
+
+### 引脚分配
 
 | 模块 | 型号 / 连接 |
 | --- | --- |
@@ -142,7 +179,7 @@ firmware/
 docs/
   开发日志.md               # 完整开发记录 / 版本历史 / 实测数据台账
   点胶控制接线方案.md       # 点胶机脚踏接口与光耦方案对比
-  images/                   # 界面截图（system / wifi 已脱敏）
+  images/                   # 界面截图（脱敏）、开发板引脚图、实物图、HX711 资料图
 hx711_cyd_wiring_diagram.html  # HX711 + 点胶光耦接线图
 README.md
 .gitignore
