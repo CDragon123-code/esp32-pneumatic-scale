@@ -84,7 +84,7 @@
 ### 接线框架图
 
 <p align="center">
-  <img src="docs/images/wiring_framework.svg" alt="接线框架图：ESP32-2432S028 + HX711 + PC817C 光耦 + 点胶机" width="920">
+  <img src="docs/images/wiring_framework_zh.svg" alt="接线框架图：ESP32-2432S028 + HX711 + PC817C 光耦 + 点胶机" width="920">
 </p>
 
 调整后的当前接线要点：
@@ -198,7 +198,7 @@ firmware/
 docs/
   开发日志.md               # 完整开发记录 / 版本历史 / 实测数据台账
   点胶控制接线方案.md       # 点胶机脚踏接口与光耦方案对比
-  images/                   # 界面截图（脱敏）、接线框架图、开发板引脚图、实物图、HX711 资料图
+  images/                   # 界面截图（脱敏）、接线框架图（中/英）、开发板引脚图、实物图、HX711 资料图
 hx711_cyd_wiring_diagram.html  # HX711 + 点胶光耦接线图
 README.md                     # English README
 README.zh-CN.md               # 简体中文 README

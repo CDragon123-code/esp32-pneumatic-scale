@@ -84,7 +84,7 @@ The output of a pneumatic glue dispenser depends on air pressure, glue viscosity
 ### Wiring Framework
 
 <p align="center">
-  <img src="docs/images/wiring_framework.svg" alt="Wiring framework: ESP32-2432S028 + HX711 + PC817C optocoupler + glue dispenser" width="920">
+  <img src="docs/images/wiring_framework_en.svg" alt="Wiring framework: ESP32-2432S028 + HX711 + PC817C optocoupler + glue dispenser" width="920">
 </p>
 
 Current adjusted wiring at a glance:
@@ -198,7 +198,7 @@ firmware/
 docs/
   开发日志.md               # Full development log / version history / test data
   点胶控制接线方案.md       # Dispense pedal interface & optocoupler options
-  images/                   # UI screenshots (masked), wiring framework, board pinout, photos, HX711 diagrams
+  images/                   # UI screenshots (masked), wiring framework (EN/ZH), board pinout, photos, HX711 diagrams
 hx711_cyd_wiring_diagram.html  # HX711 + optocoupler dispense wiring diagram
 README.md                   # English README
 README.zh-CN.md             # Simplified Chinese README
