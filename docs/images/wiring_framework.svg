@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 960" width="1200" height="960" role="img" aria-label="ESP32-2432S028 气动称量器接线框架图">
+  <defs>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0E766A"/>
+    </marker>
+    <style>
+      text { font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', Arial, sans-serif; }
+      .title { font-size: 26px; font-weight: 700; fill: #0F172A; }
+      .subtitle { font-size: 13.5px; fill: #475569; }
+      .card-title { font-size: 16.5px; font-weight: 700; }
+      .card-sub { font-size: 11px; fill: #475569; }
+      .small { font-size: 11.5px; fill: #334155; }
+      .tiny { font-size: 10.5px; fill: #475569; }
+      .pin { font-size: 12px; font-weight: 600; fill: #1E293B; }
+      .wire-label { font-size: 11px; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- 背景 -->
+  <rect x="0" y="0" width="1200" height="960" fill="#FFFFFF"/>
+
+  <!-- 标题 -->
+  <text x="600" y="42" text-anchor="middle" class="title">ESP32-2432S028 气动称量器 · 接线框架图</text>
+  <text x="600" y="66" text-anchor="middle" class="subtitle">Wiring framework for the adjusted hardware configuration · firmware v0.18.2</text>
+
+  <!-- USB 供电 -->
+  <rect x="38" y="120" width="132" height="64" rx="12" fill="#F8FAFC" stroke="#64748B" stroke-width="2"/>
+  <text x="104" y="147" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">USB 5V</text>
+  <text x="104" y="166" text-anchor="middle" font-size="11" fill="#475569">供电 / Power</text>
+  <line x1="170" y1="152" x2="199" y2="152" stroke="#DC2626" stroke-width="3" marker-end="url(#arrowRed)"/>
+  <text x="183" y="143" text-anchor="middle" font-size="10" fill="#DC2626" font-weight="600">5V</text>
+
+  <!-- 图例 -->
+  <rect x="38" y="248" width="146" height="212" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="274" font-size="12.5" font-weight="700" fill="#0F172A">图例 Legend</text>
+  <line x1="52" y1="296" x2="86" y2="296" stroke="#DC2626" stroke-width="3"/>
+  <text x="94" y="300" font-size="11" fill="#334155">3.3 V 电源</text>
+  <line x1="52" y1="322" x2="86" y2="322" stroke="#334155" stroke-width="3"/>
+  <text x="94" y="326" font-size="11" fill="#334155">GND</text>
+  <line x1="52" y1="348" x2="86" y2="348" stroke="#145C82" stroke-width="3"/>
+  <text x="94" y="352" font-size="11" fill="#334155">HX711 SCK</text>
+  <line x1="52" y1="374" x2="86" y2="374" stroke="#0E766A" stroke-width="3"/>
+  <text x="94" y="378" font-size="11" fill="#334155">称重 DT (DOUT)</text>
+  <line x1="52" y1="400" x2="86" y2="400" stroke="#EA580C" stroke-width="3"/>
+  <text x="94" y="404" font-size="11" fill="#334155">点胶输出 HIGH</text>
+  <line x1="52" y1="426" x2="86" y2="426" stroke="#6B46C1" stroke-width="3"/>
+  <text x="94" y="430" font-size="11" fill="#334155">光耦输出 OUT</text>
+
+  <!-- CYD 主控板 -->
+  <rect x="205" y="100" width="300" height="660" rx="16" fill="#EFF6FF" stroke="#145C82" stroke-width="2.5"/>
+  <text x="225" y="134" class="card-title" fill="#0C4A6E">ESP32-2432S028R (CYD)</text>
+  <text x="225" y="153" class="card-sub">ESP32-D0WD-V3 · 240 MHz · 4 MB Flash · WiFi/BT</text>
+  <line x1="225" y1="166" x2="485" y2="166" stroke="#BFDBFE" stroke-width="1.5"/>
+  <text x="225" y="190" font-size="12" font-weight="700" fill="#145C82">板载外设（无需外部接线 / Onboard）</text>
+  <text x="225" y="210" class="small">• 2.8" 240×320 ILI9341（HSPI 40 MHz）</text>
+  <text x="225" y="228" class="small">• XPT2046 电阻触摸（VSPI）</text>
+  <text x="225" y="246" class="small">• 背光 BL = GPIO21（必须保留）</text>
+  <text x="225" y="264" class="small">• 供电：Type-C / Micro-USB 5 V</text>
+
+  <!-- 接线调整提示 -->
+  <rect x="220" y="510" width="270" height="82" rx="9" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="232" y="531" font-size="12" font-weight="700" fill="#92400E">接线调整 / Wiring change</text>
+  <text x="232" y="550" font-size="11.5" fill="#78350F">HX711 DT：GPIO22 → GPIO35</text>
+  <text x="232" y="568" font-size="11.5" fill="#78350F">GPIO22 现用作点胶输出</text>
+  <text x="232" y="584" font-size="10.5" fill="#92400E">GPIO22 now drives the optocoupler</text>
+
+  <!-- CYD 引脚标签 -->
+  <g>
+    <rect x="382" y="317" width="108" height="26" rx="13" fill="#FFFFFF" stroke="#145C82" stroke-width="1.5"/>
+    <text x="436" y="334" text-anchor="middle" class="pin">3V3</text>
+    <rect x="382" y="357" width="108" height="26" rx="13" fill="#FFFFFF" stroke="#145C82" stroke-width="1.5"/>
+    <text x="436" y="374" text-anchor="middle" class="pin">GND</text>
+    <rect x="382" y="407" width="108" height="26" rx="13" fill="#FFFFFF" stroke="#145C82" stroke-width="1.5"/>
+    <text x="436" y="424" text-anchor="middle" class="pin">GPIO27</text>
+    <rect x="382" y="457" width="108" height="26" rx="13" fill="#FFFFFF" stroke="#145C82" stroke-width="1.5"/>
+    <text x="436" y="474" text-anchor="middle" class="pin">GPIO35</text>
+    <rect x="382" y="637" width="108" height="26" rx="13" fill="#FFFFFF" stroke="#145C82" stroke-width="1.5"/>
+    <text x="436" y="654" text-anchor="middle" class="pin">GPIO22</text>
+    <rect x="382" y="687" width="108" height="26" rx="13" fill="#FFFFFF" stroke="#145C82" stroke-width="1.5"/>
+    <text x="436" y="704" text-anchor="middle" class="pin">GND</text>
+  </g>
+  <text x="225" y="742" class="tiny">GPIO35 输入专用 / input-only · GPIO21 背光 / backlight</text>
+
+  <!-- CYD → HX711 连线 -->
+  <line x1="505" y1="330" x2="560" y2="330" stroke="#DC2626" stroke-width="3"/>
+  <text x="532" y="321" text-anchor="middle" class="wire-label" fill="#DC2626">3.3V</text>
+  <line x1="505" y1="370" x2="560" y2="370" stroke="#334155" stroke-width="3"/>
+  <text x="532" y="361" text-anchor="middle" class="wire-label" fill="#334155">GND</text>
+  <line x1="505" y1="420" x2="560" y2="420" stroke="#145C82" stroke-width="3"/>
+  <text x="532" y="411" text-anchor="middle" class="wire-label" fill="#145C82">SCK</text>
+  <line x1="560" y1="470" x2="509" y2="470" stroke="#0E766A" stroke-width="3" marker-end="url(#arrowGreen)"/>
+  <text x="532" y="461" text-anchor="middle" class="wire-label" fill="#0E766A">DT→35</text>
+
+  <!-- HX711 模块 -->
+  <rect x="560" y="270" width="270" height="270" rx="16" fill="#E6FFFA" stroke="#0E766A" stroke-width="2.5"/>
+  <text x="695" y="298" text-anchor="middle" class="card-title" fill="#065F46">HX711 称重模块</text>
+  <text x="695" y="316" text-anchor="middle" class="card-sub">VCC 仅 3.3 V · 10 Hz · 通道 A 增益 128</text>
+  <text x="574" y="334" class="pin" fill="#065F46">VCC</text>
+  <text x="574" y="374" class="pin" fill="#065F46">GND</text>
+  <text x="574" y="424" class="pin" fill="#065F46">SCK</text>
+  <text x="574" y="474" class="pin" fill="#065F46">DT / DOUT</text>
+  <text x="818" y="404" text-anchor="end" class="pin" fill="#065F46">E+</text>
+  <text x="818" y="436" text-anchor="end" class="pin" fill="#065F46">E−</text>
+  <text x="818" y="468" text-anchor="end" class="pin" fill="#065F46">A+</text>
+  <text x="818" y="500" text-anchor="end" class="pin" fill="#065F46">A−</text>
+  <line x1="560" y1="330" x2="560" y2="470" stroke="#0E766A" stroke-width="0" />
+
+  <!-- HX711 → 称重传感器连线 -->
+  <line x1="830" y1="400" x2="930" y2="400" stroke="#DC2626" stroke-width="3"/>
+  <text x="880" y="391" text-anchor="middle" class="wire-label" fill="#DC2626">E+ 红</text>
+  <line x1="830" y1="432" x2="930" y2="432" stroke="#111827" stroke-width="3"/>
+  <text x="880" y="424" text-anchor="middle" class="wire-label" fill="#111827">E− 黑</text>
+  <line x1="830" y1="464" x2="930" y2="464" stroke="#16A34A" stroke-width="3"/>
+  <text x="880" y="456" text-anchor="middle" class="wire-label" fill="#16A34A">A+ 绿</text>
+  <line x1="830" y1="496" x2="930" y2="496" stroke="#94A3B8" stroke-width="3" stroke-dasharray="7 4"/>
+  <text x="880" y="488" text-anchor="middle" class="wire-label" fill="#64748B">A− 白</text>
+
+  <!-- 称重传感器 -->
+  <rect x="930" y="345" width="220" height="190" rx="16" fill="#FFFBEB" stroke="#B7791F" stroke-width="2.5"/>
+  <text x="1040" y="370" text-anchor="middle" class="card-title" fill="#92400E">称重传感器 200 g</text>
+  <text x="1040" y="388" text-anchor="middle" class="card-sub">Load cell · 电阻应变桥</text>
+  <text x="944" y="404" class="pin" fill="#92400E">E+</text>
+  <text x="944" y="436" class="pin" fill="#92400E">E−</text>
+  <text x="944" y="468" class="pin" fill="#92400E">A+</text>
+  <text x="944" y="500" class="pin" fill="#92400E">A−</text>
+  <text x="1040" y="524" text-anchor="middle" class="tiny">CH-A：E+ / E− / A+ / A−</text>
+
+  <!-- CYD → PC817C 连线 -->
+  <line x1="505" y1="650" x2="560" y2="650" stroke="#EA580C" stroke-width="3"/>
+  <text x="532" y="641" text-anchor="middle" class="wire-label" fill="#EA580C">GPIO22</text>
+  <line x1="505" y1="700" x2="560" y2="700" stroke="#334155" stroke-width="3"/>
+  <text x="532" y="691" text-anchor="middle" class="wire-label" fill="#334155">GND</text>
+
+  <!-- PC817C 光耦隔离模块 -->
+  <rect x="560" y="580" width="270" height="230" rx="16" fill="#F3E8FF" stroke="#6B46C1" stroke-width="2.5"/>
+  <text x="695" y="607" text-anchor="middle" class="card-title" fill="#4C1D95">PC817C 光耦隔离模块</text>
+  <text x="695" y="624" text-anchor="middle" class="card-sub">1 路光耦模块 · 输入 3~5 V · 输出开集电极</text>
+  <text x="574" y="654" class="pin" fill="#4C1D95">IN (+)</text>
+  <text x="574" y="704" class="pin" fill="#4C1D95">GND_IN (−)</text>
+  <text x="574" y="666" font-size="10" fill="#6B46C1">高电平导通 / active high</text>
+  <text x="818" y="654" text-anchor="end" class="pin" fill="#4C1D95">OUT</text>
+  <text x="818" y="704" text-anchor="end" class="pin" fill="#4C1D95">GND</text>
+  <text x="818" y="748" text-anchor="end" class="pin" fill="#4C1D95">VCC</text>
+
+  <!-- VCC 悬空标记 -->
+  <line x1="830" y1="744" x2="854" y2="744" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <circle cx="862" cy="744" r="7" fill="#FFFFFF" stroke="#6B7280" stroke-width="2"/>
+  <line x1="857" y1="739" x2="867" y2="749" stroke="#6B7280" stroke-width="2"/>
+  <line x1="867" y1="739" x2="857" y2="749" stroke="#6B7280" stroke-width="2"/>
+  <text x="868" y="768" text-anchor="middle" class="tiny" fill="#6B7280">VCC 悬空 / NC</text>
+
+  <!-- PC817C → 点胶机脚踏连线 -->
+  <polyline points="830,650 880,650 880,680 946,680" fill="none" stroke="#6B46C1" stroke-width="3"/>
+  <polyline points="830,700 900,700 900,742 946,742" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="846" y="642" text-anchor="middle" class="wire-label" fill="#6B46C1">OUT→5V</text>
+  <text x="860" y="692" text-anchor="middle" class="wire-label" fill="#334155">GND→0V</text>
+
+  <!-- 隔离边界 -->
+  <line x1="915" y1="558" x2="915" y2="836" stroke="#DC2626" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="840" y="541" width="150" height="22" rx="11" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1"/>
+  <text x="915" y="556" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B91C1C">隔离边界 Isolation</text>
+
+  <!-- 点胶机 -->
+  <rect x="950" y="590" width="200" height="190" rx="16" fill="#FFF1F2" stroke="#C53030" stroke-width="2.5"/>
+  <text x="1050" y="620" text-anchor="middle" class="card-title" fill="#9B2C2C">点胶机 Glue Dispenser</text>
+  <text x="1050" y="638" text-anchor="middle" class="card-sub">Pedal input · 5 V 域</text>
+  <text x="966" y="684" class="pin" fill="#9B2C2C">5V 脚踏信号</text>
+  <text x="966" y="746" class="pin" fill="#9B2C2C">0V 脚踏地</text>
+
+  <!-- 底部要点 -->
+  <rect x="38" y="852" width="1124" height="92" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="58" y="876" font-size="12.5" font-weight="700" fill="#0F172A">接线要点 / Key wiring notes</text>
+  <text x="58" y="897" font-size="11.2" fill="#334155">① HX711 VCC 必须接 3.3 V（禁止 5 V）：接 5 V 时 DOUT 会输出 5 V 电平，ESP32 IO 无法识别且有损坏风险 — HX711 VCC = 3.3 V only.</text>
+  <text x="58" y="915" font-size="11.2" fill="#334155">② 调整后引脚：HX711 DT = GPIO35（输入专用）、SCK = GPIO27；点胶输出 = GPIO22（原 HX711 DT 位置），高电平导通 — DT = GPIO35, SCK = GPIO27, DISPENSE = GPIO22 (active high).</text>
+  <text x="58" y="933" font-size="11.2" fill="#334155">③ PC817C：IN = GPIO22、GND_IN = ESP32 GND；OUT → 脚踏 5V、GND → 脚踏 0V、VCC 悬空；ESP32 GND 与点胶机 GND 严禁相连 — Keep both grounds isolated.</text>
+</svg>

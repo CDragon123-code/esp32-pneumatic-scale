@@ -81,6 +81,21 @@
 
 ## 开发板与硬件接线
 
+### 接线框架图
+
+<p align="center">
+  <img src="docs/images/wiring_framework.svg" alt="接线框架图：ESP32-2432S028 + HX711 + PC817C 光耦 + 点胶机" width="920">
+</p>
+
+调整后的当前接线要点：
+
+- **称重链路**：HX711 `VCC` → 3.3 V、`GND` → GND、`SCK` → GPIO27、`DT` → GPIO35（输入专用脚）；称重传感器 E+ / E- / A+ / A- → HX711 通道 A。
+- **点胶输出**：GPIO22（高电平导通）→ PC817C `IN (+)`，ESP32 `GND` → `GND_IN (−)`；输出侧 `OUT` → 点胶机脚踏 5V 信号、`GND` → 脚踏 0V，`VCC` 悬空不接；**ESP32 的 GND 与点胶机 GND 严禁相连**。
+- **板载部分**：ILI9341 屏幕（HSPI）、XPT2046 触摸（VSPI）与背光 GPIO21 均集成在开发板上，无需外部接线。
+- **接线调整说明**：HX711 的 `DT` 已由原 GPIO22 改插到 GPIO35（输入专用），GPIO22 改作点胶输出。
+
+> 更详细的逐针脚接线图见 [hx711_cyd_wiring_diagram.html](hx711_cyd_wiring_diagram.html)。
+
 ### ESP32-2432S028（CYD）开发板
 
 ESP32-2432S028 是一块集成 2.8 寸 240×320 电阻触摸 TFT 的 ESP32 开发板（俗称 CYD）。板载资源与参数（参考 [DFRobot 社区开发板资料](https://mc.dfrobot.com.cn/article-315250.html)，并结合本项目实机核对）：
@@ -183,7 +198,7 @@ firmware/
 docs/
   开发日志.md               # 完整开发记录 / 版本历史 / 实测数据台账
   点胶控制接线方案.md       # 点胶机脚踏接口与光耦方案对比
-  images/                   # 界面截图（脱敏）、开发板引脚图、实物图、HX711 资料图
+  images/                   # 界面截图（脱敏）、接线框架图、开发板引脚图、实物图、HX711 资料图
 hx711_cyd_wiring_diagram.html  # HX711 + 点胶光耦接线图
 README.md                     # English README
 README.zh-CN.md               # 简体中文 README

@@ -81,6 +81,21 @@ The output of a pneumatic glue dispenser depends on air pressure, glue viscosity
 
 ## Board & Hardware Wiring
 
+### Wiring Framework
+
+<p align="center">
+  <img src="docs/images/wiring_framework.svg" alt="Wiring framework: ESP32-2432S028 + HX711 + PC817C optocoupler + glue dispenser" width="920">
+</p>
+
+Current adjusted wiring at a glance:
+
+- **Weighing**: HX711 `VCC` → 3.3 V, `GND` → GND, `SCK` → GPIO27, `DT` → GPIO35 (input-only); load cell E+ / E- / A+ / A- → HX711 channel A.
+- **Dispense output**: GPIO22 (active high) → PC817C `IN (+)`, ESP32 `GND` → `GND_IN (−)`; output side `OUT` → dispenser pedal 5 V signal, `GND` → pedal 0 V, `VCC` left unconnected. **ESP32 GND and dispenser GND must never be tied together.**
+- **Onboard**: ILI9341 display (HSPI), XPT2046 touch (VSPI) and backlight GPIO21 are built into the board — no external wiring needed.
+- **Wiring adjustment**: HX711 `DT` was moved from GPIO22 to GPIO35 (input-only), and GPIO22 now drives the dispense optocoupler.
+
+> Detailed pin-by-pin diagrams (HX711 and PC817C) are available in [hx711_cyd_wiring_diagram.html](hx711_cyd_wiring_diagram.html).
+
 ### ESP32-2432S028 (CYD) Board
 
 ESP32-2432S028 is an ESP32 development board with an integrated 2.8" 240×320 resistive touch TFT (commonly known as CYD). On-board resources and specifications (refer to the [DFRobot community board article](https://mc.dfrobot.com.cn/article-315250.html), verified on our hardware):
@@ -183,7 +198,7 @@ firmware/
 docs/
   开发日志.md               # Full development log / version history / test data
   点胶控制接线方案.md       # Dispense pedal interface & optocoupler options
-  images/                   # UI screenshots (masked), board pinout, photos, HX711 diagrams
+  images/                   # UI screenshots (masked), wiring framework, board pinout, photos, HX711 diagrams
 hx711_cyd_wiring_diagram.html  # HX711 + optocoupler dispense wiring diagram
 README.md                   # English README
 README.zh-CN.md             # Simplified Chinese README
