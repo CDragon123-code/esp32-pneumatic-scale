@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Accuracy-0.03%25%20FS-F7D06A?style=flat-square" alt="0.03% FS">
   <img src="https://img.shields.io/badge/UI-TFT__eSPI-0E766A?style=flat-square" alt="TFT_eSPI">
   <img src="https://img.shields.io/badge/OTA-WiFi-145C82?style=flat-square" alt="WiFi OTA">
-  <img src="https://img.shields.io/badge/Version-v0.18.2-263B74?style=flat-square" alt="v0.18.2">
+  <img src="https://img.shields.io/badge/Version-v0.19.1-263B74?style=flat-square" alt="v0.19.1">
 </p>
 
 <p align="center">
@@ -63,9 +63,9 @@ The output of a pneumatic glue dispenser depends on air pressure, glue viscosity
 | Data Log | WiFi Settings |
 | --- | --- |
 | <img src="docs/images/datalog.png" width="240"> | <img src="docs/images/wifi.png" width="240"> |
-| Cut-off weight / final weight after 5 s / difference | Scan / manual SSID + password / forget network |
+| Cut-off weight / final weight after 5 s / difference / average flow (AVG g/s) | Scan / manual SSID + password / forget network |
 
-> Screenshots were captured from the v0.18.0 UI (functionally identical to v0.18.2); local IP, MAC and nearby WiFi names in `system.png` and `wifi.png` have been masked.
+> Screenshots were captured from the v0.18.0 / v0.19.1 UI (functionally identical to v0.19.1; DATA LOG shows the new layout with AVG g/s); local IP, MAC and nearby WiFi names in `system.png` and `wifi.png` have been masked.
 
 ## Features
 
@@ -74,7 +74,7 @@ The output of a pneumatic glue dispenser depends on air pressure, glue viscosity
 - **Calibration**: ZERO at no load, SPAN with a known weight (negative-delta guard), AUTO auto-calibration (waits for creep convergence, then averages 15 s).
 - **Presets & parameters**: 6 editable preset weights; TGT / TOL / FINE / SETTLE adjustable on screen and stored in NVS.
 - **Multi-page touch UI**: TFT_eSPI full-frame rendering via an 8-bit sprite (320×240, 20 fps), XPT2046 resistive touch, on-screen numeric and text keyboards.
-- **Batch logs**: LittleFS ring file keeps the latest 1024 records (target, cut-off weight, final weight, difference, dispense time, result); DATA LOG supports swipe / paging / clear.
+- **Batch logs**: LittleFS ring file keeps the latest 1024 records (target, cut-off weight, final weight, difference, dispense time, result, average / peak FEED flow in g/s); DATA LOG supports swipe / paging / clear and shows the average flow column (`AVG g/s`).
 - **WiFi / OTA**: scan or manually enter WiFi credentials on screen (stored in NVS); ArduinoOTA and SNTP time sync are enabled once connected.
 - **TCP 8888 telemetry**: `[SCALE]` lines at 1 Hz idle and 10 Hz while dispensing; send `LOGCSV` to export all batch records as CSV in oldest-to-newest order.
 - **Responsive feedback**: touch actions execute on press; cut-off records are written to flash after the screen refresh, so the UI returns to START about 0.1 s after STOP.
@@ -148,7 +148,7 @@ See [hx711_cyd_wiring_diagram.html](hx711_cyd_wiring_diagram.html) and [docs/点
 
 ### Prebuilt Firmware
 
-Download `pneumatic_scale_cyd_v0.18.2.bin` (application firmware) from [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases/latest):
+Download `pneumatic_scale_cyd_v0.19.1.bin` (application firmware) from [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases/latest):
 
 - **Existing OTA firmware**: connect the device to WiFi and push with `espota.py` (see OTA Updates below).
 - **First USB flash**: CYD has no auto-download circuit; enter download mode manually: hold BOOT → press RST → release BOOT, then write with `esptool --before no_reset` (bootloader `0x1000` / partitions `0x8000` / boot_app0 `0xe000` / app `0x10000`).
@@ -167,7 +167,7 @@ $fqbn = "esp32:esp32:esp32:FlashMode=dio,FlashFreq=80,CPUFreq=240,PartitionSchem
 & $cli compile --fqbn $fqbn --output-dir build firmware\pneumatic_scale_cyd
 ```
 
-Build footprint for the current version: 927,585 bytes flash (70%), 53,392 bytes static RAM (16%).
+Build footprint for the current version: 928,653 bytes flash (70%), 53,736 bytes static RAM (16%).
 
 ### OTA Updates
 
@@ -192,7 +192,7 @@ Connect to TCP `8888` to receive continuous `[SCALE]` telemetry lines; send `LOG
 
 ```text
 firmware/
-  pneumatic_scale_cyd/      # Main firmware: ESP32-2432S028R (CYD), current v0.18.2
+  pneumatic_scale_cyd/      # Main firmware: ESP32-2432S028R (CYD), current v0.19.1
   pneumatic_scale/          # Early T-Display 1.14" variant (frozen at v0.1.1)
   tft_display_test/         # Display test sketch
 docs/
@@ -216,8 +216,8 @@ qrcode.jpg                  # Author QR code
 
 ## Status
 
-- Current version: **v0.18.2** (see [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases)); see [docs/开发日志.md](docs/开发日志.md) for the full version history and measured data.
-- Hardware verified: HX711 calibration and stability re-tests, closed-loop dispensing start/stop, manual STOP response, LittleFS batch logs, WiFi connection / OTA updates / TCP telemetry.
+- Current version: **v0.19.1** (see [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases)); see [docs/开发日志.md](docs/开发日志.md) for the full version history and measured data.
+- Hardware verified: HX711 calibration and stability re-tests, closed-loop dispensing start/stop, manual STOP response, LittleFS batch logs (including average / peak FEED flow), WiFi connection / OTA updates / TCP telemetry.
 - Usage tips: for 200 g / 0.03% FS, calibrate with a weight ≥50 g; wait 1–2 minutes after placing the weight for creep to settle before SPAN; keep the load on the scale for ≥6 s after cut-off so the final stable weight can be logged.
 
 ---

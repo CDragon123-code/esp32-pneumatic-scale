@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Accuracy-0.03%25%20FS-F7D06A?style=flat-square" alt="0.03% FS">
   <img src="https://img.shields.io/badge/UI-TFT__eSPI-0E766A?style=flat-square" alt="TFT_eSPI">
   <img src="https://img.shields.io/badge/OTA-WiFi-145C82?style=flat-square" alt="WiFi OTA">
-  <img src="https://img.shields.io/badge/Version-v0.18.2-263B74?style=flat-square" alt="v0.18.2">
+  <img src="https://img.shields.io/badge/Version-v0.19.1-263B74?style=flat-square" alt="v0.19.1">
 </p>
 
 <p align="center">
@@ -63,9 +63,9 @@
 | 称量记录 | WiFi 设置 |
 | --- | --- |
 | <img src="docs/images/datalog.png" width="240"> | <img src="docs/images/wifi.png" width="240"> |
-| 断开瞬间重量 / 断开 5 s 后最终重量 / 差值 | 扫描 / 手动输入 SSID + 密码 / 忘记网络 |
+| 断开瞬间重量 / 断开 5 s 后最终重量 / 差值 / 平均流量（AVG g/s） | 扫描 / 手动输入 SSID + 密码 / 忘记网络 |
 
-> 截图采集自 v0.18.0 界面（功能与 v0.18.2 一致）；`system.png`、`wifi.png` 中的本机 IP / MAC / 附近 WiFi 名称已打码。
+> 界面截图采集自 v0.18.0 / v0.19.1（功能与 v0.19.1 一致，DATA LOG 已更新为含 AVG g/s 的新布局）；`system.png`、`wifi.png` 中的本机 IP / MAC / 附近 WiFi 名称已打码。
 
 ## Features 功能
 
@@ -74,7 +74,7 @@
 - **校准**：ZERO 空载零点、SPAN 已知砝码标定（负差值保护）、AUTO 自动校准（等待蠕变收敛后 15 s 平均采样）。
 - **预设与参数**：6 个可编辑预设重量，参数 TGT / TOL / FINE / SETTLE 直接在屏幕调整并保存到 NVS。
 - **多页面触摸 UI**：TFT_eSPI + 8 位 sprite 整帧渲染（320×240，20 fps），XPT2046 电阻触摸，支持屏幕数字键盘与文本键盘。
-- **称量记录**：LittleFS 环形文件保存最近 1024 条记录（目标、断开值、最终值、差值、出胶时长、结果），DATA LOG 支持滑动 / 翻页 / 清空。
+- **称量记录**：LittleFS 环形文件保存最近 1024 条记录（目标、断开值、最终值、差值、出胶时长、结果、FEED 平均 / 峰值流量 g/s），DATA LOG 支持滑动 / 翻页 / 清空，页面显示平均流量列（`AVG g/s`）。
 - **WiFi / OTA**：屏幕扫描或手动输入 WiFi 凭据（存 NVS），连上后启用 ArduinoOTA 与 SNTP 时间同步。
 - **TCP 8888 遥测**：待机 1 Hz、出胶阶段 10 Hz 推送 `[SCALE]` 行；发送 `LOGCSV` 可按从旧到新导出全部称量记录 CSV。
 - **响应优化**：触摸按下瞬间执行动作；断开记录改为「先刷屏、后落盘」，STOP 后界面约 0.1 s 回到 START 状态。
@@ -148,7 +148,7 @@ ESP32-2432S028 是一块集成 2.8 寸 240×320 电阻触摸 TFT 的 ESP32 开�
 
 ### 预编译固件
 
-前往 [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases/latest) 下载 `pneumatic_scale_cyd_v0.18.2.bin`（应用固件）：
+前往 [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases/latest) 下载 `pneumatic_scale_cyd_v0.19.1.bin`（应用固件）：
 
 - **已有 OTA 固件**：在设备上连好 WiFi，用 `espota.py` 推送（见下文 OTA 升级）。
 - **首次 USB 烧录**：CYD 无自动下载电路，需手动进入下载模式：按住 BOOT → 点 RST → 松开 BOOT，再用 `esptool --before no_reset` 写入（bootloader `0x1000` / partitions `0x8000` / boot_app0 `0xe000` / app `0x10000`）。
@@ -167,7 +167,7 @@ $fqbn = "esp32:esp32:esp32:FlashMode=dio,FlashFreq=80,CPUFreq=240,PartitionSchem
 & $cli compile --fqbn $fqbn --output-dir build firmware\pneumatic_scale_cyd
 ```
 
-当前版本编译占用：Flash 927,585 字节（70%），静态 RAM 53,392 字节（16%）。
+当前版本编译占用：Flash 928,653 字节（70%），静态 RAM 53,736 字节（16%）。
 
 ### OTA 无线升级
 
@@ -192,7 +192,7 @@ python "$env:LOCALAPPDATA\Arduino15\packages\esp32\hardware\esp32\2.0.17\tools\e
 
 ```text
 firmware/
-  pneumatic_scale_cyd/      # 主固件：ESP32-2432S028R (CYD)，当前 v0.18.2
+  pneumatic_scale_cyd/      # 主固件：ESP32-2432S028R (CYD)，当前 v0.19.1
   pneumatic_scale/          # 早期 T-Display 1.14" 版本（冻结在 v0.1.1）
   tft_display_test/         # 点屏测试固件
 docs/
@@ -216,8 +216,8 @@ qrcode.jpg                    # 作者二维码
 
 ## 状态
 
-- 当前版本：**v0.18.2**（见 [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases)），完整版本历史与实测数据见 [docs/开发日志.md](docs/开发日志.md)。
-- 已完成实机验证：HX711 标定与稳定性复测、点胶闭环启停、手动 STOP 响应、LittleFS 称量记录、WiFi 连接 / OTA 升级 / TCP 遥测。
+- 当前版本：**v0.19.1**（见 [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases)），完整版本历史与实测数据见 [docs/开发日志.md](docs/开发日志.md)。
+- 已完成实机验证：HX711 标定与稳定性复测、点胶闭环启停、手动 STOP 响应、LittleFS 称量记录（含 FEED 平均 / 峰值流量）、WiFi 连接 / OTA 升级 / TCP 遥测。
 - 使用提示：200 g / 0.03% FS 建议使用 ≥50 g 砝码标定；放上砝码后等待 1~2 分钟蠕变稳定再做 SPAN；断开后保持负载 ≥6 s 以便记录最终稳定重量。
 
 ---

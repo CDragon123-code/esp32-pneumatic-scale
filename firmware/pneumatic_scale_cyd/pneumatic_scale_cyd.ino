@@ -175,11 +175,31 @@ struct CutLogJob {
   uint8_t result;
   float target;
   float cutWeight;
+  float flowAvg;
+  float flowMax;
   uint32_t cutMs;
   uint32_t fillMs;
 };
-static CutLogJob cutJob = {false, 0, 0.0f, 0.0f, 0, 0};
+static CutLogJob cutJob = {false, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0};
 static bool forceRender = false;  // 立即刷屏标记(动作反馈/落盘后刷新)
+
+// 当前批次 FEED 流量统计: 在粗加/精加阶段跟随 500 ms 流量采样累积(与 WEIGH 页 FEED 显示一致)
+static float flowSum = 0.0f;   // 采样值累计 g/s
+static uint16_t flowN = 0;     // 采样点数
+static float flowPeak = 0.0f;  // 峰值流量 g/s
+
+// v0.18.x 及更早的 24 字节旧记录格式（无流量字段），仅用于旧文件迁移
+struct BatchRecordLegacy {
+  float target;
+  float cutWeight;
+  float finalWeight;
+  uint32_t cutMs;
+  uint32_t fillMs;
+  uint16_t seq;
+  uint8_t result;
+  uint8_t finalDone;
+};
+static_assert(sizeof(BatchRecordLegacy) == 24, "legacy record must be 24 bytes");
 
 // 元数据保存在 NVS 命名空间 "scale"：nCnt/nHead/nSeq（记录本体在 LittleFS）
 static void saveLogMeta() {
@@ -235,6 +255,74 @@ static void refreshLogView() {
     app.logs[row] = r;
   }
   if (f) f.close();
+}
+
+// 从 v0.18.x 的 24 字节旧记录文件迁移到 32 字节新格式（保留最近 BATCH_LOG_N 条，旧记录流量字段置 0）
+static bool migrateLegacyLogFile(uint16_t oldSlots, uint16_t oldCount, uint16_t oldHead) {
+  File f = LittleFS.open(LOG_FILE, "r");
+  if (!f) return false;
+  if (oldCount > oldSlots) oldCount = oldSlots;
+  if (oldHead >= oldSlots) oldHead = 0;
+  uint16_t keep = oldCount > BATCH_LOG_N ? BATCH_LOG_N : oldCount;
+  BatchRecord* tmp = keep ? (BatchRecord*)malloc((size_t)keep * sizeof(BatchRecord)) : nullptr;
+  bool ok = (keep == 0) || (tmp != nullptr);
+  for (uint16_t k = 0; ok && k < keep; k++) {
+    uint16_t pos = (uint16_t)(oldCount - keep + k);  // 0=最旧
+    uint16_t idx = (uint16_t)((oldHead + oldSlots - oldCount + pos) % oldSlots);
+    BatchRecordLegacy lr;
+    if (!f.seek((size_t)idx * sizeof(BatchRecordLegacy)) ||
+        f.read((uint8_t*)&lr, sizeof(lr)) != sizeof(lr)) {
+      ok = false;
+      break;
+    }
+    BatchRecord r;
+    r.target = lr.target;
+    r.cutWeight = lr.cutWeight;
+    r.finalWeight = lr.finalWeight;
+    r.flowAvg = 0.0f;  // 旧记录没有流量数据
+    r.flowMax = 0.0f;
+    r.cutMs = lr.cutMs;
+    r.fillMs = lr.fillMs;
+    r.seq = lr.seq;
+    r.result = lr.result;
+    r.finalDone = lr.finalDone;
+    tmp[k] = r;
+  }
+  f.close();
+
+  if (ok) {
+    File w = LittleFS.open(LOG_FILE, "w");
+    if (w) {
+      static uint8_t zero[256] = {0};
+      size_t left = LOG_FILE_SIZE;
+      while (left > 0) {
+        size_t chunk = left > sizeof(zero) ? sizeof(zero) : left;
+        if (w.write(zero, chunk) != chunk) {
+          ok = false;
+          break;
+        }
+        left -= chunk;
+      }
+      for (uint16_t k = 0; ok && k < keep; k++) {
+        if (!w.seek((size_t)k * sizeof(BatchRecord)) ||
+            w.write((const uint8_t*)&tmp[k], sizeof(BatchRecord)) != sizeof(BatchRecord)) {
+          ok = false;
+        }
+      }
+      w.close();
+    } else {
+      ok = false;
+    }
+  }
+  if (tmp) free(tmp);
+
+  if (ok) {
+    app.logCount = keep;
+    logHead = (uint16_t)(keep % BATCH_LOG_N);
+    Serial.printf("[LOG] migrated legacy 24B -> 32B, %u records (old slots %u)\n", (unsigned)keep,
+                  (unsigned)oldSlots);
+  }
+  return ok;
 }
 
 // 从旧容量文件迁移记录（保留最近 BATCH_LOG_N 条），例如 8192 → 1024
@@ -320,27 +408,41 @@ static void loadLogs() {
   }
   prefs.end();
 
-  // 若存在旧容量文件（大小是 24 字节整数倍但不是当前容量），先迁移保留最近记录
+  // 若存在旧记录文件先迁移保留最近记录:
+  // 1) v0.18.x 及更早的 24 字节旧格式（1024 或 8192 槽）→ 32 字节新格式
+  // 2) 同为新格式但槽数不同的文件（如 8192 → 1024）
+  // 注意: 先按 24 字节判定, 因为 1024*24=24576 也能被 32 整除
   bool migrated = false;
   {
     File f = LittleFS.open(LOG_FILE, "r");
     if (f) {
       size_t fsize = f.size();
       f.close();
-      if (fsize != LOG_FILE_SIZE && fsize > 0 && (fsize % sizeof(BatchRecord)) == 0) {
-        uint16_t oldSlots = (uint16_t)(fsize / sizeof(BatchRecord));
+      if (fsize != LOG_FILE_SIZE && fsize > 0) {
         prefs.begin("scale", true);
         uint16_t oldCount = prefs.getUShort("nCnt", 0);
         uint16_t oldHead = prefs.getUShort("nHead", 0);
         uint16_t oldNext = prefs.getUShort("nSeq", 1);
         prefs.end();
         if (oldNext == 0) oldNext = 1;
-        if (migrateLogFile(oldSlots, oldCount, oldHead)) {
-          nextLogSeq = oldNext;
-          saveLogMeta();
-          migrated = true;
-        } else {
-          Serial.println("[LOG] migration failed, file will be recreated");
+        bool legacy = (fsize % sizeof(BatchRecordLegacy)) == 0;
+        bool sameFmt = (fsize % sizeof(BatchRecord)) == 0;
+        if (legacy || sameFmt) {
+          bool ok;
+          if (legacy) {
+            uint16_t oldSlots = (uint16_t)(fsize / sizeof(BatchRecordLegacy));
+            ok = migrateLegacyLogFile(oldSlots, oldCount, oldHead);
+          } else {
+            uint16_t oldSlots = (uint16_t)(fsize / sizeof(BatchRecord));
+            ok = migrateLogFile(oldSlots, oldCount, oldHead);
+          }
+          if (ok) {
+            nextLogSeq = oldNext;
+            saveLogMeta();
+            migrated = true;
+          } else {
+            Serial.println("[LOG] migration failed, file will be recreated");
+          }
         }
       }
     }
@@ -435,11 +537,11 @@ static void finalizePendingLog() {
   app.pendingSeq = 0;
   refreshLogView();
   static const char* rn[4] = {"DONE", "OVER", "STOP", "TIMEOUT"};
-  char msg[180];
+  char msg[240];
   snprintf(msg, sizeof(msg),
-           "[LOG] #%u target %.2f cut %.2f final %.2f diff %+.2f fill %lu ms %s\n",
+           "[LOG] #%u target %.2f cut %.2f final %.2f diff %+.2f fill %lu ms flow avg %.2f max %.2f g/s %s\n",
            (unsigned)r.seq, r.target, r.cutWeight, r.finalWeight, r.finalWeight - r.cutWeight,
-           (unsigned long)r.fillMs, rn[r.result & 3]);
+           (unsigned long)r.fillMs, r.flowAvg, r.flowMax, rn[r.result & 3]);
   Serial.print(msg);
   if (telClient && telClient.connected()) telClient.print(msg);
 }
@@ -456,6 +558,8 @@ static void queueLogBatchCut(uint8_t result) {
   cutJob.cutWeight = app.weight;
   cutJob.cutMs = nowMs;
   cutJob.fillMs = app.dispenseStart ? (uint32_t)(nowMs - app.dispenseStart) : 0;
+  cutJob.flowAvg = flowN ? (flowSum / (float)flowN) : 0.0f;
+  cutJob.flowMax = flowN ? flowPeak : 0.0f;
 }
 
 // 写 LittleFS/NVS(耗时几十~几百 ms) 并更新记录缓存; 完成后 5 s 再补记最终稳定值
@@ -467,6 +571,8 @@ static void flushCutJob() {
   r.target = cutJob.target;
   r.cutWeight = cutJob.cutWeight;
   r.finalWeight = cutJob.cutWeight;
+  r.flowAvg = cutJob.flowAvg;
+  r.flowMax = cutJob.flowMax;
   r.cutMs = cutJob.cutMs;
   r.fillMs = cutJob.fillMs;
   r.seq = nextLogSeq++;
@@ -485,8 +591,9 @@ static void flushCutJob() {
   refreshLogView();
   if (app.page == PG_SYSTEM && app.sysLogView) forceRender = true;  // 正在看记录页时刷新列表
   static const char* rn[4] = {"DONE", "OVER", "STOP", "TIMEOUT"};
-  Serial.printf("[LOG] cut #%u target %.2f cut %.2f fill %lu ms %s\n", (unsigned)r.seq, r.target,
-                r.cutWeight, (unsigned long)r.fillMs, rn[r.result & 3]);
+  Serial.printf("[LOG] cut #%u target %.2f cut %.2f fill %lu ms flow avg %.2f max %.2f g/s %s\n",
+                (unsigned)r.seq, r.target, r.cutWeight, (unsigned long)r.fillMs, r.flowAvg,
+                r.flowMax, rn[r.result & 3]);
 }
 
 // 通过 TCP 8888 导出 CSV（客户端发送 "LOGCSV\n"）: 从旧到新输出全部记录
@@ -498,7 +605,7 @@ static void exportLogCsv() {
   }
   uint16_t n = app.logCount;
   if (n > BATCH_LOG_N) n = BATCH_LOG_N;
-  telClient.print("[CSV] seq,result,target,cut,final,diff,cut_ms,fill_ms,final_done\n");
+  telClient.print("[CSV] seq,result,target,cut,final,diff,cut_ms,fill_ms,final_done,flow_avg_gps,flow_max_gps\n");
   File f = LittleFS.open(LOG_FILE, "r");
   if (!f) {
     telClient.print("[CSVERR] open\n");
@@ -511,10 +618,11 @@ static void exportLogCsv() {
     BatchRecord r;
     if (f.seek((size_t)idx * sizeof(BatchRecord)) &&
         f.read((uint8_t*)&r, sizeof(BatchRecord)) == sizeof(BatchRecord)) {
-      char line[128];
-      snprintf(line, sizeof(line), "%u,%s,%.2f,%.2f,%.2f,%+.2f,%lu,%lu,%u\n", (unsigned)r.seq,
-               rn[r.result & 3], r.target, r.cutWeight, r.finalWeight, r.finalWeight - r.cutWeight,
-               (unsigned long)r.cutMs, (unsigned long)r.fillMs, (unsigned)r.finalDone);
+      char line[160];
+      snprintf(line, sizeof(line), "%u,%s,%.2f,%.2f,%.2f,%+.2f,%lu,%lu,%u,%.2f,%.2f\n",
+               (unsigned)r.seq, rn[r.result & 3], r.target, r.cutWeight, r.finalWeight,
+               r.finalWeight - r.cutWeight, (unsigned long)r.cutMs, (unsigned long)r.fillMs,
+               (unsigned)r.finalDone, r.flowAvg, r.flowMax);
       telClient.print(line);
     }
   }
@@ -561,6 +669,9 @@ static void startBatch() {
     return;
   }
   if (!app.sensorOk) app.weight = 0;  // 模拟模式从零开始
+  flowSum = 0.0f;  // 重置本批次 FEED 流量统计
+  flowN = 0;
+  flowPeak = 0.0f;
   app.valve1 = true;
   app.valve2 = false;
   app.st = ST_COARSE;
@@ -1521,11 +1632,17 @@ void loop() {
       app.offset = scale.offset();
     }
 
-    // 真实传感器用快速值差分算加料速度
+    // 真实传感器用快速值差分算加料速度; 同一样本用于本批次 FEED 流量统计
     if (now - lastRateMs >= 500) {
       app.rate = (app.fastWeight - lastWeight) / ((now - lastRateMs) / 1000.0f);
       lastWeight = app.fastWeight;
       lastRateMs = now;
+      // 仅统计粗加/精加阶段(与 WEIGH 页 FEED 显示一致), 写入批次记录时给出平均/峰值流量
+      if (app.dispense && (app.st == ST_COARSE || app.st == ST_FINE)) {
+        flowSum += app.rate;
+        flowN++;
+        if (app.rate > flowPeak) flowPeak = app.rate;
+      }
     }
   } else {
     app.stable = false;

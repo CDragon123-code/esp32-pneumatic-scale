@@ -831,7 +831,8 @@ void Ui::drawSensor(const AppState& a) {
 void Ui::drawSystem(const AppState& a) {
   char buf[24];
 
-  // 称量数据记录视图: 最多 8192 条(存 LittleFS), 可上下滚动, 显示断开瞬间重量与断开 5 s 后最终重量
+  // 称量数据记录视图: 最新 1024 条(存 LittleFS), 可上下滚动,
+  // 显示断开瞬间重量、断开 5 s 后最终重量、差值与本次 FEED 平均流量
   if (a.sysLogView) {
     int n = (int)a.logCount;
     int sc = (int)a.logScroll;
@@ -848,12 +849,13 @@ void Ui::drawSystem(const AppState& a) {
     spr.setTextFont(1);
     spr.setTextColor(COL_DIM);
     spr.setTextDatum(TL_DATUM);
-    spr.drawString("#", 8, 35);
-    spr.drawString("ST", 46, 35);
+    spr.drawString("#", 6, 35);
+    spr.drawString("ST", 36, 35);
     spr.setTextDatum(TR_DATUM);
-    spr.drawString("CUT g", 152, 35);
-    spr.drawString("FINAL g", 234, 35);
-    spr.drawString("DIFF g", 310, 35);
+    spr.drawString("CUT g", 104, 35);
+    spr.drawString("FINAL g", 162, 35);
+    spr.drawString("DIFF g", 220, 35);
+    spr.drawString("AVG g/s", 310, 35);
 
     if (n == 0) {
       spr.setTextFont(2);
@@ -878,14 +880,14 @@ void Ui::drawSystem(const AppState& a) {
         spr.setTextDatum(TL_DATUM);
         spr.setTextColor(COL_DIM);
         snprintf(buf, sizeof(buf), "#%u", (unsigned)r.seq);
-        spr.drawString(buf, 8, y);
+        spr.drawString(buf, 6, y);
         spr.setTextColor(stCol);
-        spr.drawString(stTxt, 46, y);
+        spr.drawString(stTxt, 36, y);
 
         spr.setTextDatum(TR_DATUM);
         spr.setTextColor(COL_TEXT);
         snprintf(buf, sizeof(buf), "%.2f", r.cutWeight);
-        spr.drawString(buf, 152, y);
+        spr.drawString(buf, 104, y);
 
         if (r.finalDone) {
           snprintf(buf, sizeof(buf), "%.2f", r.finalWeight);
@@ -897,7 +899,7 @@ void Ui::drawSystem(const AppState& a) {
           snprintf(buf, sizeof(buf), "--");
           spr.setTextColor(COL_DIM);
         }
-        spr.drawString(buf, 234, y);
+        spr.drawString(buf, 162, y);
 
         if (r.finalDone) {
           float d = r.finalWeight - r.cutWeight;
@@ -907,6 +909,11 @@ void Ui::drawSystem(const AppState& a) {
           snprintf(buf, sizeof(buf), "--");
           spr.setTextColor(COL_DIM);
         }
+        spr.drawString(buf, 220, y);
+
+        // 本次 FEED 平均流量 g/s: 有流量数据用青色, 旧记录(0.00)用暗灰
+        snprintf(buf, sizeof(buf), "%.2f", r.flowAvg);
+        spr.setTextColor(r.flowAvg > 0.0f ? COL_CYAN : COL_DIM);
         spr.drawString(buf, 310, y);
       }
     }

@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 // 固件版本, 与 docs/开发日志.md 的版本历史保持一致
-#define FW_VERSION_STR "v0.18.2"
+#define FW_VERSION_STR "v0.19.1"
 
 // 称重传感器规格
 static const float SCALE_CAPACITY = 200.0f;  // 量程 g
@@ -143,21 +143,23 @@ struct Stats {
   float last = 0.0f;   // 最近一批重量
 };
 
-// 每次称量的数据记录: 环形保存在 LittleFS 文件 /batch.bin（固定 24 字节/条）
-// 容量 1024 条（约 24 KB），降低文件系统开销，便于后续 WiFi 上传/同步到电脑做优化评估
+// 每次称量的数据记录: 环形保存在 LittleFS 文件 /batch.bin（固定 32 字节/条）
+// 容量 1024 条（约 32 KB），降低文件系统开销，便于后续 WiFi 上传/同步到电脑做优化评估
 static const uint16_t BATCH_LOG_N = 1024;
 static const uint8_t LOG_ROWS = 8;  // DATA LOG 每屏显示行数
 struct BatchRecord {
   float target = 0.0f;       // 本次目标 g
   float cutWeight = 0.0f;    // 光耦断开瞬间重量 g
   float finalWeight = 0.0f;  // 断开后最终稳定重量 g
+  float flowAvg = 0.0f;      // 本次出胶 FEED 平均流量 g/s（粗加+精加阶段采样平均）
+  float flowMax = 0.0f;      // 本次出胶 FEED 峰值流量 g/s
   uint32_t cutMs = 0;        // 断开时刻 millis()
   uint32_t fillMs = 0;       // 本次出胶持续时间 ms
   uint16_t seq = 0;          // 递增序号
   uint8_t result = 0;        // 0=DONE, 1=OVER, 2=STOP(手动中止), 3=TIMEOUT
   uint8_t finalDone = 0;     // 1=最终重量已采集
 };
-static_assert(sizeof(BatchRecord) == 24, "BatchRecord must be 24 bytes for file storage");
+static_assert(sizeof(BatchRecord) == 32, "BatchRecord must be 32 bytes for file storage");
 
 struct AppState {
   Page page = PG_MENU;
