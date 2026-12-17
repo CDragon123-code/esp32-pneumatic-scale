@@ -1,0 +1,15 @@
+# 构建产物
+build/
+
+# 临时采集的界面截图原图（已脱敏的成品在 docs/images/）
+.screenshots/
+
+# 本地硬件 / 机械文件，不上传仓库
+/零件16.STL
+/零件17.STL
+/压力传感器底部.cxdlpv4
+/HY639HG.pdf
+
+# 系统文件
+.DS_Store
+Thumbs.db

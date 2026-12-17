@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>hx711_cyd_wiring_diagram</title>
+<style>
+:root {
+  color-scheme: light;
+
+  --bg-base-default: #ffffff;
+  --bg-base-secondary: #f5f5f5;
+  --bg-base-tertiary: #e5e5e5;
+  --bg-overlay-l1: rgba(115, 115, 115, 0.08);
+  --bg-overlay-l2: rgba(115, 115, 115, 0.12);
+  --bg-overlay-l3: rgba(115, 115, 115, 0.16);
+  --bg-overlay-l4: rgba(115, 115, 115, 0.20);
+  --bg-brand: #4b3fe3;
+  --bg-brand-hover: #6a6fff;
+  --bg-brand-active: #3f31c6;
+  --text-default: #171717;
+  --text-secondary: #404040;
+  --text-tertiary: #737373;
+  --text-disabled: #a1a1a1;
+  --text-brand: #4b3fe3;
+  --text-onbrand: #ffffff;
+  --border-neutral-l1: rgba(115, 115, 115, 0.12);
+  --border-neutral-l2: rgba(115, 115, 115, 0.18);
+  --border-neutral-l3: rgba(115, 115, 115, 0.36);
+  --status-primary-default: #2f74ff;
+  --status-primary-surface-l1: rgba(47, 116, 255, 0.12);
+  --status-success-default: #15a877;
+  --status-success-surface-l1: rgba(64, 176, 139, 0.12);
+  --status-alert-default: #fea900;
+  --status-alert-surface-l1: rgba(254, 169, 0, 0.14);
+  --status-warning-default: #e27900;
+  --status-warning-surface-l1: rgba(226, 121, 0, 0.12);
+  --status-error-default: #e8463a;
+  --status-error-surface-l1: rgba(232, 70, 58, 0.12);
+  --radius-sm-8: 8px;
+  --radius-md-12: 12px;
+  --spacer-4: 4px;
+  --spacer-8: 8px;
+  --spacer-12: 12px;
+  --spacer-16: 16px;
+  --spacer-20: 20px;
+  --spacer-24: 24px;
+  --font-family-default: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --viz-series-coral: #f87454;
+  --viz-series-amber: #edaa45;
+  --viz-series-mint: #1dc981;
+  --viz-series-teal: #59e8e8;
+  --viz-series-sky: #22a5f7;
+  --viz-series-violet: #b655fc;
+  --viz-series-magenta: #fb9dd7;
+  --viz-series-indigo: #b6a3ff;
+  --viz-series-lime: #a6ea39;
+  --viz-series-slate: #859ead;
+  --viz-ui-chart-axis: var(--border-neutral-l2);
+  --viz-ui-chart-tick: var(--text-secondary);
+  --viz-ui-legend-label: var(--text-secondary);
+  --viz-ui-legend-value: var(--text-default);
+  --color-background-primary: var(--bg-base-default);
+  --color-background-secondary: var(--bg-base-secondary);
+  --color-background-overlay-l1: var(--bg-overlay-l1);
+  --color-background-overlay-l2: var(--bg-overlay-l2);
+  --color-text-primary: var(--text-default);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-border-secondary: var(--border-neutral-l2);
+  --color-border-tertiary: var(--border-neutral-l1);
+  --border-radius-lg: var(--radius-sm-8);
+  --border-radius-xl: var(--radius-md-12);
+  --font-sans: var(--font-family-default);
+  --font-mono: var(--font-family-mono);
+  --w-bg: var(--bg-base-default);
+  --w-surface: var(--bg-base-secondary);
+  --w-surface-soft: var(--bg-overlay-l1);
+  --w-surface-hover: var(--bg-overlay-l2);
+  --w-text: var(--text-default);
+  --w-text-2: var(--text-secondary);
+  --w-text-3: var(--text-tertiary);
+  --w-border: var(--border-neutral-l1);
+  --w-border-strong: var(--border-neutral-l2);
+  --w-brand: var(--bg-brand);
+  --w-info: var(--status-primary-default);
+  --w-success: var(--status-success-default);
+  --w-warning: var(--status-warning-default);
+  --w-danger: var(--status-error-default);
+  --w-radius-sm: var(--radius-sm-8);
+  --w-radius-md: var(--radius-md-12);
+  --w-font: var(--font-family-default);
+  --w-mono: var(--font-family-mono);
+  --w-series-1: var(--viz-series-sky);
+  --w-series-2: var(--viz-series-mint);
+  --w-series-3: var(--viz-series-amber);
+  --w-series-4: var(--viz-series-violet);
+  --w-chart-axis: var(--viz-ui-chart-axis);
+  --w-chart-tick: var(--viz-ui-chart-tick);
+
+
+  --color-coral-1: #fff5f5;
+  --color-coral-2: #ffe3e3;
+  --color-coral-3: #ffc9c9;
+  --color-coral-4: #ffa8a8;
+  --color-coral-5: #ff8787;
+  --color-coral-6: #ff6b6b;
+  --color-coral-7: #fa5252;
+  --color-coral-8: #f03e3e;
+  --color-coral-9: #e03131;
+  --color-coral-10: #c92a2a;
+  --color-amber-1: #fff9db;
+  --color-amber-2: #fff3bf;
+  --color-amber-3: #ffec99;
+  --color-amber-4: #ffe066;
+  --color-amber-5: #ffd43b;
+  --color-amber-6: #fcc419;
+  --color-amber-7: #fab005;
+  --color-amber-8: #f59f00;
+  --color-amber-9: #f08c00;
+  --color-amber-10: #e67700;
+  --color-lime-1: #f4fce3;
+  --color-lime-2: #e9fac8;
+  --color-lime-3: #d8f5a2;
+  --color-lime-4: #c0eb75;
+  --color-lime-5: #a9e34b;
+  --color-lime-6: #94d82d;
+  --color-lime-7: #82c91e;
+  --color-lime-8: #74b816;
+  --color-lime-9: #66a80f;
+  --color-lime-10: #5c940d;
+  --color-mint-1: #e6fcf5;
+  --color-mint-2: #c3fae8;
+  --color-mint-3: #96f2d7;
+  --color-mint-4: #63e6be;
+  --color-mint-5: #38d9a9;
+  --color-mint-6: #20c997;
+  --color-mint-7: #12b886;
+  --color-mint-8: #0ca678;
+  --color-mint-9: #099268;
+  --color-mint-10: #087f5b;
+  --color-teal-1: #e6fcfc;
+  --color-teal-2: #c3fafa;
+  --color-teal-3: #96f2f2;
+  --color-teal-4: #63e6e6;
+  --color-teal-5: #38d9d9;
+  --color-teal-6: #20c9c9;
+  --color-teal-7: #12b8b8;
+  --color-teal-8: #0ca6a6;
+  --color-teal-9: #099292;
+  --color-teal-10: #087f7f;
+  --color-sky-1: #e7f5ff;
+  --color-sky-2: #d0ebff;
+  --color-sky-3: #a5d8ff;
+  --color-sky-4: #74c0fc;
+  --color-sky-5: #4dabf7;
+  --color-sky-6: #339af0;
+  --color-sky-7: #228be6;
+  --color-sky-8: #1c7ed6;
+  --color-sky-9: #1971c2;
+  --color-sky-10: #1864ab;
+  --color-indigo-1: #edf2ff;
+  --color-indigo-2: #dbe4ff;
+  --color-indigo-3: #bac8ff;
+  --color-indigo-4: #91a7ff;
+  --color-indigo-5: #748ffc;
+  --color-indigo-6: #5c7cfa;
+  --color-indigo-7: #4c6ef5;
+  --color-indigo-8: #4263eb;
+  --color-indigo-9: #3b5bdb;
+  --color-indigo-10: #364fc7;
+  --color-violet-1: #f3f0ff;
+  --color-violet-2: #e5dbff;
+  --color-violet-3: #d0bfff;
+  --color-violet-4: #b197fc;
+  --color-violet-5: #9775fa;
+  --color-violet-6: #845ef7;
+  --color-violet-7: #7950f2;
+  --color-violet-8: #7048e8;
+  --color-violet-9: #6741d9;
+  --color-violet-10: #5f3dc4;
+  --color-magenta-1: #fff0f6;
+  --color-magenta-2: #ffdeeb;
+  --color-magenta-3: #fcc2d7;
+  --color-magenta-4: #faa2c1;
+  --color-magenta-5: #f783ac;
+  --color-magenta-6: #f06595;
+  --color-magenta-7: #e64980;
+  --color-magenta-8: #d6336c;
+  --color-magenta-9: #c2255c;
+  --color-magenta-10: #a61e4d;
+  --color-slate-1: #f8f9fa;
+  --color-slate-2: #f1f3f5;
+  --color-slate-3: #e9ecef;
+  --color-slate-4: #dee2e6;
+  --color-slate-5: #ced4da;
+  --color-slate-6: #adb5bd;
+  --color-slate-7: #868e96;
+  --color-slate-8: #495057;
+  --color-slate-9: #343a40;
+  --color-slate-10: #212529;
+
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+  --bg-base-default: #171717;
+  --bg-base-secondary: #262626;
+  --bg-base-tertiary: #404040;
+  --bg-overlay-l1: rgba(212, 212, 212, 0.04);
+  --bg-overlay-l2: rgba(212, 212, 212, 0.06);
+  --bg-overlay-l3: rgba(212, 212, 212, 0.08);
+  --bg-overlay-l4: rgba(212, 212, 212, 0.12);
+  --text-default: #e5e5e5;
+  --text-secondary: #a3a3a3;
+  --text-tertiary: #737373;
+  --text-disabled: #404040;
+  --text-brand: #6a6fff;
+  --border-neutral-l1: rgba(212, 212, 212, 0.10);
+  --border-neutral-l2: rgba(212, 212, 212, 0.16);
+  --border-neutral-l3: rgba(212, 212, 212, 0.20);
+  --status-primary-default: #387bff;
+  --status-primary-surface-l1: rgba(53, 121, 255, 0.18);
+  --status-success-default: #33c192;
+  --status-success-surface-l1: rgba(0, 165, 110, 0.18);
+  --status-alert-default: #d29d00;
+  --status-alert-surface-l1: rgba(210, 157, 0, 0.16);
+  --status-warning-default: #d27e24;
+  --status-warning-surface-l1: rgba(210, 126, 36, 0.16);
+  --status-error-default: #f65a5a;
+  --status-error-surface-l1: rgba(246, 70, 70, 0.18);
+  --viz-series-teal: #78f2f2;
+
+  }
+}
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg-base-default);
+  color: var(--text-default);
+  font-family: var(--font-family-default);
+}
+#widget-root {
+  width: 100%;
+  box-sizing: border-box;
+}
+* {
+  box-sizing: border-box;
+}
+.t { font-size: 14px; fill: var(--text-default); }
+.ts { font-size: 12px; fill: var(--text-secondary); }
+.th { font-size: 14px; fill: var(--text-default); font-weight: 500; }
+.box { fill: var(--bg-base-secondary); stroke: var(--border-neutral-l2); }
+.arr { stroke: var(--text-tertiary); fill: none; stroke-width: 1.5; }
+.leader { stroke: var(--text-tertiary); stroke-width: 0.5; stroke-dasharray: 4 3; fill: none; }
+.node { cursor: pointer; }
+.node:hover rect, .node:hover .box { filter: brightness(0.97); }
+.node:hover text { opacity: 0.8; }
+
+g.c-coral>rect,g.c-coral>ellipse,g.c-coral>circle,g.c-coral>polygon,
+rect.c-coral,ellipse.c-coral,circle.c-coral,polygon.c-coral{fill:var(--color-coral-1);stroke:var(--color-coral-7)}
+.c-coral>.th,.c-coral>.t{fill:var(--color-coral-9)}
+.c-coral>.ts{fill:var(--color-coral-7)}
+@media (prefers-color-scheme: dark){
+  g.c-coral>rect,g.c-coral>ellipse,g.c-coral>circle,g.c-coral>polygon,
+  rect.c-coral,ellipse.c-coral,circle.c-coral,polygon.c-coral{fill:var(--color-coral-9);stroke:var(--color-coral-5)}
+  .c-coral>.th,.c-coral>.t{fill:var(--color-coral-3)}
+  .c-coral>.ts{fill:var(--color-coral-5)}
+}
+
+
+g.c-amber>rect,g.c-amber>ellipse,g.c-amber>circle,g.c-amber>polygon,
+rect.c-amber,ellipse.c-amber,circle.c-amber,polygon.c-amber{fill:var(--color-amber-1);stroke:var(--color-amber-7)}
+.c-amber>.th,.c-amber>.t{fill:var(--color-amber-9)}
+.c-amber>.ts{fill:var(--color-amber-7)}
+@media (prefers-color-scheme: dark){
+  g.c-amber>rect,g.c-amber>ellipse,g.c-amber>circle,g.c-amber>polygon,
+  rect.c-amber,ellipse.c-amber,circle.c-amber,polygon.c-amber{fill:var(--color-amber-9);stroke:var(--color-amber-5)}
+  .c-amber>.th,.c-amber>.t{fill:var(--color-amber-3)}
+  .c-amber>.ts{fill:var(--color-amber-5)}
+}
+
+
+g.c-lime>rect,g.c-lime>ellipse,g.c-lime>circle,g.c-lime>polygon,
+rect.c-lime,ellipse.c-lime,circle.c-lime,polygon.c-lime{fill:var(--color-lime-1);stroke:var(--color-lime-7)}
+.c-lime>.th,.c-lime>.t{fill:var(--color-lime-9)}
+.c-lime>.ts{fill:var(--color-lime-7)}
+@media (prefers-color-scheme: dark){
+  g.c-lime>rect,g.c-lime>ellipse,g.c-lime>circle,g.c-lime>polygon,
+  rect.c-lime,ellipse.c-lime,circle.c-lime,polygon.c-lime{fill:var(--color-lime-9);stroke:var(--color-lime-5)}
+  .c-lime>.th,.c-lime>.t{fill:var(--color-lime-3)}
+  .c-lime>.ts{fill:var(--color-lime-5)}
+}
+
+
+g.c-mint>rect,g.c-mint>ellipse,g.c-mint>circle,g.c-mint>polygon,
+rect.c-mint,ellipse.c-mint,circle.c-mint,polygon.c-mint{fill:var(--color-mint-1);stroke:var(--color-mint-7)}
+.c-mint>.th,.c-mint>.t{fill:var(--color-mint-9)}
+.c-mint>.ts{fill:var(--color-mint-7)}
+@media (prefers-color-scheme: dark){
+  g.c-mint>rect,g.c-mint>ellipse,g.c-mint>circle,g.c-mint>polygon,
+  rect.c-mint,ellipse.c-mint,circle.c-mint,polygon.c-mint{fill:var(--color-mint-9);stroke:var(--color-mint-5)}
+  .c-mint>.th,.c-mint>.t{fill:var(--color-mint-3)}
+  .c-mint>.ts{fill:var(--color-mint-5)}
+}
+
+
+g.c-teal>rect,g.c-teal>ellipse,g.c-teal>circle,g.c-teal>polygon,
+rect.c-teal,ellipse.c-teal,circle.c-teal,polygon.c-teal{fill:var(--color-teal-1);stroke:var(--color-teal-7)}
+.c-teal>.th,.c-teal>.t{fill:var(--color-teal-9)}
+.c-teal>.ts{fill:var(--color-teal-7)}
+@media (prefers-color-scheme: dark){
+  g.c-teal>rect,g.c-teal>ellipse,g.c-teal>circle,g.c-teal>polygon,
+  rect.c-teal,ellipse.c-teal,circle.c-teal,polygon.c-teal{fill:var(--color-teal-9);stroke:var(--color-teal-5)}
+  .c-teal>.th,.c-teal>.t{fill:var(--color-teal-3)}
+  .c-teal>.ts{fill:var(--color-teal-5)}
+}
+
+
+g.c-sky>rect,g.c-sky>ellipse,g.c-sky>circle,g.c-sky>polygon,
+rect.c-sky,ellipse.c-sky,circle.c-sky,polygon.c-sky{fill:var(--color-sky-1);stroke:var(--color-sky-7)}
+.c-sky>.th,.c-sky>.t{fill:var(--color-sky-9)}
+.c-sky>.ts{fill:var(--color-sky-7)}
+@media (prefers-color-scheme: dark){
+  g.c-sky>rect,g.c-sky>ellipse,g.c-sky>circle,g.c-sky>polygon,
+  rect.c-sky,ellipse.c-sky,circle.c-sky,polygon.c-sky{fill:var(--color-sky-9);stroke:var(--color-sky-5)}
+  .c-sky>.th,.c-sky>.t{fill:var(--color-sky-3)}
+  .c-sky>.ts{fill:var(--color-sky-5)}
+}
+
+
+g.c-indigo>rect,g.c-indigo>ellipse,g.c-indigo>circle,g.c-indigo>polygon,
+rect.c-indigo,ellipse.c-indigo,circle.c-indigo,polygon.c-indigo{fill:var(--color-indigo-1);stroke:var(--color-indigo-7)}
+.c-indigo>.th,.c-indigo>.t{fill:var(--color-indigo-9)}
+.c-indigo>.ts{fill:var(--color-indigo-7)}
+@media (prefers-color-scheme: dark){
+  g.c-indigo>rect,g.c-indigo>ellipse,g.c-indigo>circle,g.c-indigo>polygon,
+  rect.c-indigo,ellipse.c-indigo,circle.c-indigo,polygon.c-indigo{fill:var(--color-indigo-9);stroke:var(--color-indigo-5)}
+  .c-indigo>.th,.c-indigo>.t{fill:var(--color-indigo-3)}
+  .c-indigo>.ts{fill:var(--color-indigo-5)}
+}
+
+
+g.c-violet>rect,g.c-violet>ellipse,g.c-violet>circle,g.c-violet>polygon,
+rect.c-violet,ellipse.c-violet,circle.c-violet,polygon.c-violet{fill:var(--color-violet-1);stroke:var(--color-violet-7)}
+.c-violet>.th,.c-violet>.t{fill:var(--color-violet-9)}
+.c-violet>.ts{fill:var(--color-violet-7)}
+@media (prefers-color-scheme: dark){
+  g.c-violet>rect,g.c-violet>ellipse,g.c-violet>circle,g.c-violet>polygon,
+  rect.c-violet,ellipse.c-violet,circle.c-violet,polygon.c-violet{fill:var(--color-violet-9);stroke:var(--color-violet-5)}
+  .c-violet>.th,.c-violet>.t{fill:var(--color-violet-3)}
+  .c-violet>.ts{fill:var(--color-violet-5)}
+}
+
+
+g.c-magenta>rect,g.c-magenta>ellipse,g.c-magenta>circle,g.c-magenta>polygon,
+rect.c-magenta,ellipse.c-magenta,circle.c-magenta,polygon.c-magenta{fill:var(--color-magenta-1);stroke:var(--color-magenta-7)}
+.c-magenta>.th,.c-magenta>.t{fill:var(--color-magenta-9)}
+.c-magenta>.ts{fill:var(--color-magenta-7)}
+@media (prefers-color-scheme: dark){
+  g.c-magenta>rect,g.c-magenta>ellipse,g.c-magenta>circle,g.c-magenta>polygon,
+  rect.c-magenta,ellipse.c-magenta,circle.c-magenta,polygon.c-magenta{fill:var(--color-magenta-9);stroke:var(--color-magenta-5)}
+  .c-magenta>.th,.c-magenta>.t{fill:var(--color-magenta-3)}
+  .c-magenta>.ts{fill:var(--color-magenta-5)}
+}
+
+
+g.c-slate>rect,g.c-slate>ellipse,g.c-slate>circle,g.c-slate>polygon,
+rect.c-slate,ellipse.c-slate,circle.c-slate,polygon.c-slate{fill:var(--color-slate-1);stroke:var(--color-slate-7)}
+.c-slate>.th,.c-slate>.t{fill:var(--color-slate-9)}
+.c-slate>.ts{fill:var(--color-slate-7)}
+@media (prefers-color-scheme: dark){
+  g.c-slate>rect,g.c-slate>ellipse,g.c-slate>circle,g.c-slate>polygon,
+  rect.c-slate,ellipse.c-slate,circle.c-slate,polygon.c-slate{fill:var(--color-slate-9);stroke:var(--color-slate-5)}
+  .c-slate>.th,.c-slate>.t{fill:var(--color-slate-3)}
+  .c-slate>.ts{fill:var(--color-slate-5)}
+}
+
+</style>
+</head>
+<body>
+<div id="widget-root">
+<style>
+:root {
+  color-scheme: light;
+  --surface: #F7F7F8;
+  --surface-muted: #EFEFF2;
+  --text: #171717;
+  --text-muted: #52525B;
+  --border: rgba(23, 23, 23, 0.12);
+  --brand: #0FDC78;
+  --danger: #E8463A;
+  --radius: 8px;
+  --radius-card: 12px;
+  --spacer-16: 16px;
+  --spacer-20: 20px;
+  --font-sans: "SF Pro Text", "PingFang SC", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --text-caption: 12px/18px;
+  --text-body: 14px/20px;
+  --text-title: 16px/24px;
+  --text-code: 13px/20px;
+}
+:root[data-widget-theme="dark"] {
+  color-scheme: dark;
+  --surface: #171717;
+  --surface-muted: #262626;
+  --text: #E5E5E5;
+  --text-muted: #A1A1AA;
+  --border: rgba(229, 229, 229, 0.12);
+}
+.hx-card { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--spacer-20); font: var(--weight-regular) var(--text-body) var(--font-sans); }
+.hx-head { font: var(--weight-medium) var(--text-title) var(--font-sans); margin-bottom: var(--spacer-16); }
+.hx-card svg { display: block; width: 100%; height: auto; }
+.hx-box { fill: var(--surface-muted); stroke: var(--border); stroke-width: 1.5; }
+.hx-note { fill: none; stroke: var(--border); stroke-width: 1; }
+.hx-title { fill: var(--text); font: var(--weight-strong) var(--text-title) var(--font-sans); }
+.hx-sub { fill: var(--text-muted); font: var(--weight-regular) var(--text-caption) var(--font-sans); }
+.hx-pin { fill: var(--text); font: var(--weight-medium) var(--text-code) var(--font-mono); }
+.hx-label { fill: var(--text); font: var(--weight-medium) var(--text-code) var(--font-sans); }
+.hx-warn { fill: var(--danger); font: var(--weight-strong) var(--text-caption) var(--font-sans); }
+.hx-wire { stroke: var(--text-muted); stroke-width: 1.5; fill: none; }
+.hx-pwr { stroke: var(--brand); stroke-width: 2.5; fill: none; }
+</style>
+<div class="hx-card" data-dynamic-ui-widget data-template="explanation-panel">
+  <div class="hx-head">HX711 接线图（CYD ESP32-2432S028R）</div>
+  <svg viewBox="0 0 720 404" role="img" aria-label="HX711 与 CYD 开发板及 200g 称重传感器接线图">
+    <rect class="hx-box" x="24" y="32" width="200" height="196" rx="12"/>
+    <text class="hx-title" x="124" y="60" text-anchor="middle" dominant-baseline="central">CYD 开发板</text>
+    <text class="hx-sub" x="124" y="82" text-anchor="middle" dominant-baseline="central">CN1 温湿度座 (4P)</text>
+    <text class="hx-pin" x="212" y="114" text-anchor="end" dominant-baseline="central">3.3V</text>
+    <text class="hx-pin" x="212" y="142" text-anchor="end" dominant-baseline="central">GND</text>
+    <text class="hx-pin" x="212" y="170" text-anchor="end" dominant-baseline="central">GPIO27</text>
+    <text class="hx-pin" x="212" y="198" text-anchor="end" dominant-baseline="central">GPIO22</text>
+
+    <rect class="hx-note" x="24" y="244" width="200" height="84" rx="12"/>
+    <text class="hx-warn" x="38" y="268" text-anchor="start" dominant-baseline="central">接线注意</text>
+    <text class="hx-sub" x="38" y="292" text-anchor="start" dominant-baseline="central">VCC 只接 3.3V</text>
+    <text class="hx-sub" x="38" y="314" text-anchor="start" dominant-baseline="central">接 5V 会损坏 IO</text>
+
+    <line class="hx-pwr" x1="224" y1="114" x2="296" y2="114"/>
+    <line class="hx-wire" x1="224" y1="142" x2="296" y2="142"/>
+    <line class="hx-wire" x1="224" y1="170" x2="296" y2="170"/>
+    <line class="hx-wire" x1="224" y1="198" x2="296" y2="198"/>
+
+    <rect class="hx-box" x="296" y="32" width="184" height="344" rx="12"/>
+    <text class="hx-title" x="388" y="60" text-anchor="middle" dominant-baseline="central">HX711 模块</text>
+    <text class="hx-sub" x="388" y="82" text-anchor="middle" dominant-baseline="central">通道 A · 增益 128</text>
+    <text class="hx-pin" x="308" y="114" text-anchor="start" dominant-baseline="central">VCC</text>
+    <text class="hx-pin" x="308" y="142" text-anchor="start" dominant-baseline="central">GND</text>
+    <text class="hx-pin" x="308" y="170" text-anchor="start" dominant-baseline="central">SCK</text>
+    <text class="hx-pin" x="308" y="198" text-anchor="start" dominant-baseline="central">DT</text>
+    <text class="hx-pin" x="468" y="286" text-anchor="end" dominant-baseline="central">E+</text>
+    <text class="hx-pin" x="468" y="310" text-anchor="end" dominant-baseline="central">E-</text>
+    <text class="hx-pin" x="468" y="334" text-anchor="end" dominant-baseline="central">A+</text>
+    <text class="hx-pin" x="468" y="358" text-anchor="end" dominant-baseline="central">A-</text>
+
+    <line class="hx-wire" x1="480" y1="286" x2="544" y2="286"/>
+    <line class="hx-wire" x1="480" y1="310" x2="544" y2="310"/>
+    <line class="hx-wire" x1="480" y1="334" x2="544" y2="334"/>
+    <line class="hx-wire" x1="480" y1="358" x2="544" y2="358"/>
+
+    <rect class="hx-box" x="544" y="216" width="152" height="160" rx="12"/>
+    <text class="hx-title" x="620" y="242" text-anchor="middle" dominant-baseline="central">称重传感器</text>
+    <text class="hx-sub" x="620" y="262" text-anchor="middle" dominant-baseline="central">200 g 全桥 4 线</text>
+    <circle cx="560" cy="286" r="4.5" fill="#E53935"/>
+    <circle cx="560" cy="310" r="4.5" fill="#111111" stroke="var(--border)" stroke-width="1"/>
+    <circle cx="560" cy="334" r="4.5" fill="#2E7D32"/>
+    <circle cx="560" cy="358" r="4.5" fill="#FFFFFF" stroke="var(--border)" stroke-width="1"/>
+    <text class="hx-label" x="572" y="286" text-anchor="start" dominant-baseline="central">红线 E+</text>
+    <text class="hx-label" x="572" y="310" text-anchor="start" dominant-baseline="central">黑线 E-</text>
+    <text class="hx-label" x="572" y="334" text-anchor="start" dominant-baseline="central">绿线 A+</text>
+    <text class="hx-label" x="572" y="358" text-anchor="start" dominant-baseline="central">白线 A-</text>
+  </svg>
+</div>
+
+<div class="hx-card" data-dynamic-ui-widget data-template="explanation-panel" style="margin-top:16px">
+  <div class="hx-head">点胶控制接线图（GPIO22 排针 · PC817C 光耦隔离模块）</div>
+  <svg viewBox="0 0 720 400" role="img" aria-label="CYD Extended IO 排针 GPIO22 经 PC817C 光耦隔离模块控制得力马 983A 脚踏开关接线图">
+    <!-- 左: CYD 开发板 -->
+    <rect class="hx-box" x="24" y="32" width="200" height="150" rx="12"/>
+    <text class="hx-title" x="124" y="58" text-anchor="middle" dominant-baseline="central">CYD 开发板</text>
+    <text class="hx-sub" x="124" y="80" text-anchor="middle" dominant-baseline="central">Extended IO 排针</text>
+    <text class="hx-pin" x="212" y="114" text-anchor="end" dominant-baseline="central">GPIO22</text>
+    <text class="hx-sub" x="212" y="132" text-anchor="end" dominant-baseline="central">原 HX711 DT，现点胶输出</text>
+    <text class="hx-pin" x="212" y="160" text-anchor="end" dominant-baseline="central">GND</text>
+
+    <text class="hx-warn" x="38" y="266" text-anchor="start" dominant-baseline="central">接线要点</text>
+    <text class="hx-sub" x="38" y="290" text-anchor="start" dominant-baseline="central">HX711 DT 从 22 换到 35</text>
+    <text class="hx-sub" x="38" y="312" text-anchor="start" dominant-baseline="central">SCK 仍接 27 不动</text>
+    <text class="hx-sub" x="38" y="334" text-anchor="start" dominant-baseline="central">全程排针杜邦线，免焊接</text>
+
+    <line class="hx-pwr" x1="224" y1="114" x2="296" y2="114"/>
+    <line class="hx-wire" x1="224" y1="160" x2="296" y2="160"/>
+
+    <!-- 中: PC817C 光耦隔离模块 -->
+    <rect class="hx-box" x="296" y="32" width="200" height="300" rx="12"/>
+    <text class="hx-title" x="396" y="58" text-anchor="middle" dominant-baseline="central">PC817C 光耦模块</text>
+    <text class="hx-sub" x="396" y="80" text-anchor="middle" dominant-baseline="central">输入 3~5V · 输出开集电极</text>
+    <text class="hx-pin" x="310" y="114" text-anchor="start" dominant-baseline="central">IN (+)</text>
+    <text class="hx-pin" x="310" y="160" text-anchor="start" dominant-baseline="central">GND_IN (−)</text>
+    <line x1="398" y1="92" x2="398" y2="300" stroke="var(--border)" stroke-width="1" stroke-dasharray="5 5"/>
+
+    <text class="hx-pin" x="484" y="214" text-anchor="end" dominant-baseline="central">OUT</text>
+    <text class="hx-pin" x="484" y="246" text-anchor="end" dominant-baseline="central">GND</text>
+    <text class="hx-sub" x="484" y="278" text-anchor="end" dominant-baseline="central">VCC（悬空）</text>
+
+    <line class="hx-pwr" x1="496" y1="214" x2="544" y2="214"/>
+    <line class="hx-wire" x1="496" y1="246" x2="544" y2="246"/>
+
+    <!-- 右: 点胶机脚踏接口 -->
+    <rect class="hx-box" x="544" y="130" width="152" height="200" rx="12"/>
+    <text class="hx-title" x="620" y="158" text-anchor="middle" dominant-baseline="central">得力马 983A</text>
+    <text class="hx-sub" x="620" y="178" text-anchor="middle" dominant-baseline="central">脚踏开关接口</text>
+    <text class="hx-label" x="558" y="214" text-anchor="start" dominant-baseline="central">5V 端（信号）</text>
+    <text class="hx-label" x="558" y="246" text-anchor="start" dominant-baseline="central">0V 端（地）</text>
+    <text class="hx-sub" x="620" y="290" text-anchor="middle" dominant-baseline="central">断电后接线</text>
+    <text class="hx-sub" x="620" y="310" text-anchor="middle" dominant-baseline="central">只碰脚踏低压线</text>
+  </svg>
+  <ol style="margin:16px 0 0; padding-left:20px; line-height:1.8;">
+    <li>断电：把 HX711 的 <code>DT</code> 杜邦线从 22（温湿度座）换插到 Extended IO 排针的 <code>35</code>；<code>SCK</code> 仍插 27 不动。</li>
+    <li>接光耦输入侧：Extended IO 排针的 <code>GPIO22</code> → 模块 <code>IN (+)</code>，<code>GND</code> → 模块 <code>GND_IN (−)</code>；输出侧 <code>VCC</code> 悬空不接。全程杜邦线，无需焊接。</li>
+    <li>上电验证：SENSOR 页确认 <code>STATUS OK</code> 且有重量读数（说明 DT=35 生效）；点 <code>OUT 3s</code>，模块红灯亮约 3 秒，同时万用表测 <code>OUT</code>-<code>GND</code> 应导通、3 秒后断开。</li>
+    <li>断开点胶机电源：模块 <code>OUT</code> → 脚踏开关 5V 端（信号线），模块 <code>GND</code> → 脚踏开关 0V 端（地线）；两侧地绝对不能相连。</li>
+    <li>点胶机上电：SENSOR 页点 <code>OUT 3s</code> 应出胶约 3 秒后自动停止；再到 WEIGH 页验证称重联动启停。</li>
+  </ol>
+</div>
+</div>
+<script>
+(function(){
+  if (typeof window.sendPrompt !== 'function') {
+    window.sendPrompt = function(text) {
+      console.info('[ShowWidget] sendPrompt is unavailable outside Trae:', String(text || ''));
+    };
+  }
+})();
+</script>
+</body>
+</html>
