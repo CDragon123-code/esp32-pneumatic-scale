@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 // 固件版本, 与 docs/开发日志.md 的版本历史保持一致
-#define FW_VERSION_STR "v0.19.1"
+#define FW_VERSION_STR "v0.20.0"
 
 // 称重传感器规格
 static const float SCALE_CAPACITY = 200.0f;  // 量程 g
@@ -19,6 +19,15 @@ static const uint32_t AUTO_CAL_SETTLE_HOLD_MS = 3000;   // 收敛判定需连续
 static const uint32_t AUTO_CAL_MS = 15000;            // 采样平均时长
 static const uint32_t AUTO_CAL_STEP_MS = 50;          // 采样间隔
 
+// WEIGH 自动循环参数: 放瓶判定 / 自动去皮 / 取瓶检测
+static const float AUTO_PLACE_G = 0.50f;          // 放瓶判定阈值(容器重量 g)
+static const float AUTO_ZERO_TOL_G = 0.20f;       // 去皮后归零确认范围 g
+static const float AUTO_REMOVE_MIN_G = 0.20f;     // 取瓶判定最小门槛 g
+static const uint32_t AUTO_PLACE_HOLD_MS = 500;   // 放瓶稳定连续保持 ms
+static const uint32_t AUTO_TARE_SETTLE_MS = 350;  // 自动去皮后等待稳定 ms
+static const uint32_t AUTO_REMOVE_HOLD_MS = 400;  // 取瓶稳定连续保持 ms
+static const uint32_t AUTO_ZERO_SETTLE_MS = 300;  // 空载归零后稳定等待 ms
+
 // 预设位数量
 static const uint8_t PRESET_COUNT = 6;
 
@@ -30,6 +39,16 @@ enum ScaleState : uint8_t {
   ST_SETTLE,
   ST_DONE,
   ST_OVER,
+};
+
+// WEIGH 自动循环状态
+enum AutoState : uint8_t {
+  AUTO_OFF = 0,
+  AUTO_WAIT_BOTTLE,   // 空载已归零，等待放入瓶子
+  AUTO_TARE_SETTLE,   // 已自动去皮，等待读数归零稳定后自动启动
+  AUTO_FILLING,       // 自动灌装中（等待 DONE/OVER）
+  AUTO_WAIT_UNLOAD,   // 灌装完成，等待取走瓶子
+  AUTO_ZERO_WAIT,     // 取瓶后空载已归零，短暂稳定等待后进入下一轮
 };
 
 // 页面
@@ -62,6 +81,7 @@ enum Action : uint16_t {
   AC_OPEN_SYSTEM,
   AC_START_STOP,
   AC_TARE,
+  AC_AUTO_TOGGLE,
   AC_PRESET_0,
   AC_PRESET_1,
   AC_PRESET_2,
@@ -132,7 +152,7 @@ struct Settings {
   float target = 100.0f;    // 目标重量 g
   float tol = 0.06f;        // 容差 g, 默认取标称精度 0.03% FS
   float coarseOff = 12.0f;  // 距目标多少克切换精加
-  uint16_t settleMs = 400;  // 达标后稳定判定时间 ms
+  int16_t settleMs = 400;   // 关闭判定时间 ms: 正=达标后延时断开(延长), 负=按流量提前关断(提前)
 };
 
 struct Stats {
@@ -211,6 +231,14 @@ struct AppState {
   bool sysLogView = false;      // SYSTEM 页: false=系统信息, true=称量记录
   uint16_t logScroll = 0;       // DATA LOG 滚动偏移（0=最新记录在最上）
   uint32_t logClearArmedUntil = 0;  // CLEAR 二次确认有效期
+
+  // WEIGH 自动循环: 放瓶 -> 自动去皮 -> 自动灌装 -> 取瓶 -> 自动归零等待下一瓶
+  bool autoMode = false;          // 自动模式开关
+  AutoState autoState = AUTO_OFF; // 自动状态机状态
+  float autoContainerG = 0.0f;    // 自动去皮前容器重量 g
+  float autoLastFinalG = 0.0f;    // 取下前最新慢速值, 提前取瓶时作为最终值兜底
+  uint32_t autoStateAt = 0;       // 进入当前状态时刻
+  uint32_t autoHoldStart = 0;     // 连续稳定条件起始时刻
 
   // 自动校准状态: 0 空闲, 1 等待放砝码并稳定, 2 等待蠕变收敛, 3 连续平均采样中
   uint8_t autoCalState = 0;

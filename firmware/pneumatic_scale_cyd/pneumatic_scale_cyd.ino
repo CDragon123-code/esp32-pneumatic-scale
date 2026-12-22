@@ -86,7 +86,7 @@ static void loadConfig() {
   app.cfg.target = prefs.getFloat("target", app.cfg.target);
   app.cfg.tol = prefs.getFloat("tol", app.cfg.tol);
   app.cfg.coarseOff = prefs.getFloat("fine", app.cfg.coarseOff);
-  app.cfg.settleMs = prefs.getUShort("settle", app.cfg.settleMs);
+  app.cfg.settleMs = prefs.getShort("settle", app.cfg.settleMs);
   for (int i = 0; i < PRESET_COUNT; i++) {
     char key[4] = {'p', (char)('0' + i), 0, 0};
     app.presets[i] = prefs.getFloat(key, app.presets[i]);
@@ -105,7 +105,7 @@ static void saveConfig() {
   prefs.putFloat("target", app.cfg.target);
   prefs.putFloat("tol", app.cfg.tol);
   prefs.putFloat("fine", app.cfg.coarseOff);
-  prefs.putUShort("settle", app.cfg.settleMs);
+  prefs.putShort("settle", app.cfg.settleMs);
   prefs.end();
 }
 
@@ -133,7 +133,7 @@ static void clampSettings() {
   if (app.cfg.tol > 10.0f) app.cfg.tol = 10.0f;
   if (app.cfg.coarseOff < 1.0f) app.cfg.coarseOff = 1.0f;
   if (app.cfg.coarseOff > app.cfg.target - 1.0f) app.cfg.coarseOff = app.cfg.target - 1.0f;
-  if (app.cfg.settleMs < 100) app.cfg.settleMs = 100;
+  if (app.cfg.settleMs < -3000) app.cfg.settleMs = -3000;
   if (app.cfg.settleMs > 3000) app.cfg.settleMs = 3000;
   if (app.calWeight < 1.0f) app.calWeight = 1.0f;
   if (app.calWeight > SCALE_CAPACITY) app.calWeight = SCALE_CAPACITY;
@@ -525,12 +525,13 @@ static void scrollLogBy(int delta) {
   }
 }
 
-static void finalizePendingLog() {
+static void finalizePendingLog(float overrideFinal = -1e9f) {
   if (app.pendingLog < 0) return;
   uint16_t idx = (uint16_t)app.pendingLog;
   BatchRecord r;
   if (!readLogSlot(idx, r)) r = BatchRecord();
-  r.finalWeight = (app.sensorOk && app.scale > 0) ? app.slowWeight : app.weight;
+  if (overrideFinal > -1e8f) r.finalWeight = overrideFinal;
+  else r.finalWeight = (app.sensorOk && app.scale > 0) ? app.slowWeight : app.weight;
   r.finalDone = 1;
   writeLogSlot(idx, r);
   app.pendingLog = -1;
@@ -655,18 +656,18 @@ static void tare() {
   showToast(app.sensorOk ? "TARE OK" : "SIM ZERO");
 }
 
-static void startBatch() {
+static bool startBatch() {
   // 超量程时保护传感器, 禁止启动
   if (app.sensorOk && app.weight > SCALE_CAPACITY) {
     showToast("OVERLOAD, REMOVE LOAD");
     Serial.printf("[START] rejected, overload %.1f g\n", app.weight);
-    return;
+    return false;
   }
   // 接了传感器但未标定时不允许启动, 避免按原始值误判
   if (app.sensorOk && !scale.calibrated()) {
     showToast("CALIBRATE FIRST");
     Serial.println("[START] rejected, not calibrated");
-    return;
+    return false;
   }
   if (!app.sensorOk) app.weight = 0;  // 模拟模式从零开始
   flowSum = 0.0f;  // 重置本批次 FEED 流量统计
@@ -677,6 +678,7 @@ static void startBatch() {
   app.st = ST_COARSE;
   setDispense(true);  // 模拟踩下脚踏开关
   Serial.printf("[START] target %.2f g, fine at -%.1f g\n", app.cfg.target, app.cfg.coarseOff);
+  return true;
 }
 
 static void abortBatch() {
@@ -695,6 +697,15 @@ static bool running() {
 
 static void toggleStartStop() {
   forceRender = true;  // 立即刷新 START/STOP 状态反馈
+  if (app.autoMode) {
+    // 手动 START/STOP 优先: 退出自动循环, 再按普通流程停止/启动
+    app.autoMode = false;
+    app.autoState = AUTO_OFF;
+    app.autoContainerG = 0.0f;
+    app.autoHoldStart = 0;
+    Serial.println("[AUTO] disabled by manual START/STOP");
+    showToast("AUTO OFF");
+  }
   if (running()) abortBatch();
   else startBatch();
 }
@@ -740,14 +751,29 @@ static void updateCycle(uint32_t dtMs) {
     Serial.println("[FEED] fine stage");
   }
 
-  if ((app.st == ST_COARSE || app.st == ST_FINE) && app.weight >= app.cfg.target) {
-    app.valve1 = app.valve2 = false;
-    if (!app.sensorOk) app.rate = 0;
-    app.st = ST_SETTLE;
-    app.settleStart = millis();
+  // 关断判定: settleMs>=0 达标后延时 settleMs 再关(延长); settleMs<0 按当前流量预测提前 |settleMs| ms 关断
+  if (app.st == ST_COARSE || app.st == ST_FINE) {
+    if (app.cfg.settleMs < 0) {
+      float rateNow = app.rate > 0.0f ? app.rate : 0.0f;
+      float marginG = rateNow * (-(int)app.cfg.settleMs) / 1000.0f;
+      float maxMargin = app.cfg.target > 0.5f ? app.cfg.target - 0.5f : 0.0f;
+      if (marginG > maxMargin) marginG = maxMargin;
+      if (app.weight >= app.cfg.target - marginG) {
+        app.valve1 = app.valve2 = false;
+        if (!app.sensorOk) app.rate = 0;
+        Serial.printf("[FEED] early cut -%d ms, rate %.2f g/s, margin %.2f g, w %.2f g\n",
+                      (int)app.cfg.settleMs, rateNow, marginG, app.weight);
+        judge();
+      }
+    } else if (app.weight >= app.cfg.target) {
+      app.valve1 = app.valve2 = false;
+      if (!app.sensorOk) app.rate = 0;
+      app.st = ST_SETTLE;
+      app.settleStart = millis();
+    }
   }
 
-  if (app.st == ST_SETTLE && millis() - app.settleStart >= app.cfg.settleMs) judge();
+  if (app.st == ST_SETTLE && millis() - app.settleStart >= (uint32_t)app.cfg.settleMs) judge();
 }
 
 // ---------------- 自动校准 ----------------
@@ -864,6 +890,201 @@ static void updateAutoCal(uint32_t now) {
   }
 }
 
+// ---------------- WEIGH 自动循环 ----------------
+// 运行时去皮/归零: 只改内存 offset, 不写 NVS, 避免自动循环频繁写 Flash;
+// 重启后仍按上次手动标定/去皮的零点工作
+static void autoZeroRuntime() {
+  if (!app.sensorOk) return;
+  scale.setZeroTare();
+  app.offset = scale.offset();
+  app.weight = scale.grams();
+  app.displayWeight = app.weight;
+  app.displayInit = true;
+}
+
+static bool autoEnable() {
+  if (app.page != PG_WEIGH) return false;
+  if (running()) {
+    showToast("STOP FIRST");
+    return false;
+  }
+  if (!app.sensorOk) {
+    showToast("NO SENSOR");
+    return false;
+  }
+  if (!scale.calibrated()) {
+    showToast("CALIBRATE FIRST");
+    return false;
+  }
+  if (!app.stable) {
+    showToast("WAIT STABLE");
+    return false;
+  }
+  if (app.weight > AUTO_PLACE_G) {
+    showToast("REMOVE BOTTLE");
+    return false;
+  }
+  autoZeroRuntime();  // 空载基线运行时归零
+  app.st = ST_READY;  // 复位上一批 DONE/OVER 状态
+  app.valve1 = app.valve2 = false;
+  app.rate = 0;
+  app.autoMode = true;
+  app.autoState = AUTO_WAIT_BOTTLE;
+  app.autoContainerG = 0.0f;
+  app.autoLastFinalG = 0.0f;
+  app.autoStateAt = millis();
+  app.autoHoldStart = 0;
+  showToast("AUTO ON");
+  Serial.printf("[AUTO] enabled, empty zero offset %ld\n", (long)app.offset);
+  forceRender = true;
+  return true;
+}
+
+static void autoDisable(bool abortFill, const char* reason) {
+  if (!app.autoMode) return;
+  bool wasRunning = running();
+  app.autoMode = false;
+  app.autoState = AUTO_OFF;
+  app.autoContainerG = 0.0f;
+  app.autoHoldStart = 0;
+  if (abortFill && wasRunning) abortBatch();
+  if (reason && reason[0]) showToast(reason);
+  Serial.printf("[AUTO] disabled (%s)\n", reason ? reason : "manual");
+  forceRender = true;
+}
+
+static float autoRemoveThreshold() {
+  float th = app.autoContainerG * 0.5f;
+  if (th < AUTO_REMOVE_MIN_G) th = AUTO_REMOVE_MIN_G;
+  if (th > 1.0f) th = 1.0f;
+  return th;
+}
+
+static void updateAuto(uint32_t now) {
+  if (!app.autoMode) return;
+  if (app.page != PG_WEIGH) {
+    autoDisable(true, "AUTO OFF");
+    return;
+  }
+  if (!app.sensorOk || !scale.calibrated()) {
+    autoDisable(true, "AUTO OFF NO SENSOR");
+    return;
+  }
+
+  switch (app.autoState) {
+    case AUTO_WAIT_BOTTLE: {
+      // 空载已归零: 放上容器并稳定 AUTO_PLACE_HOLD_MS 后自动去皮
+      bool present = app.st == ST_READY && app.stable && app.weight >= AUTO_PLACE_G &&
+                     app.weight <= SCALE_CAPACITY;
+      if (!present) {
+        app.autoHoldStart = 0;
+        break;
+      }
+      if (app.autoHoldStart == 0) {
+        app.autoHoldStart = now;
+        break;
+      }
+      if (now - app.autoHoldStart < AUTO_PLACE_HOLD_MS) break;
+      app.autoContainerG = app.weight;
+      autoZeroRuntime();
+      app.autoState = AUTO_TARE_SETTLE;
+      app.autoStateAt = now;
+      app.autoHoldStart = 0;
+      forceRender = true;
+      Serial.printf("[AUTO] bottle %.2f g detected, tared, offset %ld\n", app.autoContainerG,
+                    (long)app.offset);
+      break;
+    }
+
+    case AUTO_TARE_SETTLE: {
+      if (now - app.autoStateAt < AUTO_TARE_SETTLE_MS) break;
+      if (app.weight < -0.30f) {
+        // 去皮后容器又被取走: 不启动, 走空载归零流程
+        app.autoState = AUTO_WAIT_UNLOAD;
+        app.autoStateAt = now;
+        app.autoHoldStart = 0;
+        Serial.println("[AUTO] bottle removed before start");
+        break;
+      }
+      if (!app.stable || fabsf(app.weight) > AUTO_ZERO_TOL_G) {
+        if (now - app.autoStateAt > 3000) autoDisable(false, "AUTO TARE FAIL");
+        break;
+      }
+      if (!startBatch()) {
+        autoDisable(false, "AUTO START FAIL");
+        break;
+      }
+      app.autoState = AUTO_FILLING;
+      app.autoStateAt = now;
+      app.autoHoldStart = 0;
+      forceRender = true;
+      Serial.println("[AUTO] tare ok, auto start fill");
+      break;
+    }
+
+    case AUTO_FILLING: {
+      if (app.st == ST_DONE || app.st == ST_OVER) {
+        app.autoState = AUTO_WAIT_UNLOAD;
+        app.autoStateAt = now;
+        app.autoHoldStart = 0;
+        app.autoLastFinalG = app.slowWeight;
+        forceRender = true;
+        Serial.printf("[AUTO] fill %s, wait remove bottle\n", app.st == ST_OVER ? "OVER" : "DONE");
+      } else if (!running() && app.st == ST_READY) {
+        autoDisable(false, "AUTO OFF");
+      }
+      break;
+    }
+
+    case AUTO_WAIT_UNLOAD: {
+      // 取下前持续记录最新慢速值, 若提前取下则用它作为最终值兜底
+      if (app.weight > 0.20f) app.autoLastFinalG = app.slowWeight;
+      float th = autoRemoveThreshold();
+      bool removed = app.stable && app.weight < -th;
+      if (!removed) {
+        app.autoHoldStart = 0;
+        break;
+      }
+      if (app.autoHoldStart == 0) {
+        app.autoHoldStart = now;
+        break;
+      }
+      if (now - app.autoHoldStart < AUTO_REMOVE_HOLD_MS) break;
+
+      // 若 5 s 最终值尚未采集, 先用取下前候选值补记, 再归零空载
+      if (app.pendingLog >= 0) {
+        if (app.autoLastFinalG > 0.05f) finalizePendingLog(app.autoLastFinalG);
+        else finalizePendingLog();
+      }
+      autoZeroRuntime();
+      app.st = ST_READY;  // 结束上一批 DONE/OVER 状态, 允许下一瓶进入 WAIT_BOTTLE
+      app.valve1 = app.valve2 = false;
+      app.rate = 0;
+      app.autoContainerG = 0.0f;
+      app.autoState = AUTO_ZERO_WAIT;
+      app.autoStateAt = now;
+      app.autoHoldStart = 0;
+      forceRender = true;
+      Serial.printf("[AUTO] bottle removed, empty zero offset %ld\n", (long)app.offset);
+      break;
+    }
+
+    case AUTO_ZERO_WAIT: {
+      if (now - app.autoStateAt >= AUTO_ZERO_SETTLE_MS) {
+        app.autoState = AUTO_WAIT_BOTTLE;
+        app.autoStateAt = now;
+        app.autoHoldStart = 0;
+        forceRender = true;
+        Serial.println("[AUTO] ready for next bottle");
+      }
+      break;
+    }
+
+    default:
+      break;
+  }
+}
+
 // ---------------- 动作执行 ----------------
 static void executeAction(Action a) {
   // 文本键盘字符键: AC_KEY_BASE + ASCII
@@ -937,7 +1158,14 @@ static void executeAction(Action a) {
       break;
 
     case AC_START_STOP: toggleStartStop(); break;
-    case AC_TARE: tare(); break;
+    case AC_TARE:
+      if (app.autoMode) autoDisable(true, "AUTO OFF");
+      tare();
+      break;
+    case AC_AUTO_TOGGLE:
+      if (app.autoMode) autoDisable(true, "AUTO OFF");
+      else autoEnable();
+      break;
 
     case AC_PRESET_0:
     case AC_PRESET_1:
@@ -1502,8 +1730,8 @@ void setup() {
 
   Serial.println();
   Serial.printf("[BOOT] pneumatic scale CYD %s\n", FW_VERSION_STR);
-  Serial.printf("target %.2f g, tol %.2f g, fine -%.1f g, settle %u ms\n", app.cfg.target,
-                app.cfg.tol, app.cfg.coarseOff, app.cfg.settleMs);
+  Serial.printf("target %.2f g, tol %.2f g, fine -%.1f g, settle %+d ms\n", app.cfg.target,
+                app.cfg.tol, app.cfg.coarseOff, (int)app.cfg.settleMs);
   Serial.printf("touch %s, hx711 dt=%u sck=%u, offset %ld, scale %.2f, calw %.0f\n",
                 app.touchOk ? "ok" : "FAILED", PIN_HX_DT, PIN_HX_SCK, (long)app.offset, app.scale,
                 app.calWeight);
@@ -1527,6 +1755,9 @@ void loop() {
   // 触摸优先轮询: 每轮 loop 立即检测, 降低 STOP 等按键的响应延迟
   // (触摸库内部有 3 ms 自节流, 不会重复读总线); 动作在按下瞬间执行
   pollTouch();
+
+  // 自动循环只允许在 WEIGH 页运行: 离开页面立即关闭(正在出胶则中止)
+  if (app.autoMode && app.page != PG_WEIGH) autoDisable(true, "AUTO OFF");
 
   // 首页状态栏: 时间(NTP) 每 500 ms 更新一次; 芯片温度每 2 s 读一次
   static uint32_t lastClockUpd = 0;
@@ -1598,6 +1829,7 @@ void loop() {
     app.valve1 = app.valve2 = false;
     app.st = ST_READY;
     if (wasRunning) queueLogBatchCut(3);  // 超时保护断开也记入称量记录
+    if (app.autoMode) autoDisable(false, nullptr);
     showToast("DISPENSE TIMEOUT");
     Serial.println("[SAFETY] dispense timeout");
   }
@@ -1658,6 +1890,9 @@ void loop() {
   if (app.autoCalState != 0 && app.page != PG_CALIB) stopAutoCal();
   updateAutoCal(now);
 
+  // WEIGH 自动循环状态机(放瓶->去皮->灌装->取瓶->归零)
+  updateAuto(now);
+
   // 静态时显示 12 s 深度平均, 加料过程保持 0.8 s 主值以快速响应
   float shown = (app.settled && !running()) ? app.deepWeight : app.weight;
   // 显示回差: 稳定时变化不足 0.01 g 不刷新, 避免末位来回跳
@@ -1703,10 +1938,11 @@ void loop() {
     lastHxLog = now;
     char line[240];
     snprintf(line, sizeof(line),
-             "[SCALE] w %.2f sw %.2f dw %.2f raw %ld filt %.0f pp %.0f noise %.3fg drft %.3fg st %d set %d rate %u/s off %ld cal %.2f mode %u out %d\n",
+             "[SCALE] w %.2f sw %.2f dw %.2f raw %ld filt %.0f pp %.0f noise %.3fg drft %.3fg st %d set %d rate %u/s off %ld cal %.2f mode %u out %d auto %u\n",
              app.weight, app.slowWeight, app.deepWeight, (long)app.raw, app.filt, scale.noisePp(),
              app.noiseG, app.driftG, app.stable ? 1 : 0, app.settled ? 1 : 0, app.rateHz,
-             (long)app.offset, app.scale, (unsigned)app.st, app.dispense ? 1 : 0);
+             (long)app.offset, app.scale, (unsigned)app.st, app.dispense ? 1 : 0,
+             app.autoMode ? (unsigned)app.autoState : 0u);
     Serial.print(line);
     if (telClient && telClient.connected()) telClient.print(line);
   }

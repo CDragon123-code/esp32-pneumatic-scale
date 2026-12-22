@@ -148,6 +148,8 @@ void Hx711::trackZero() {
   if (!stable()) return;
 
   float diff = slow_ - (float)offset_;
+  // 慢速窗口也必须在零区: 去皮/取瓶后慢速 4 s 窗口仍残留旧重量, 避免把零点拉偏
+  if (fabsf(diff) > 0.10f * scale_) return;
   if (fabsf(diff) < 1.0f) return;
 
   float step = diff * 0.2f;

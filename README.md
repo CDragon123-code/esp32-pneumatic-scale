@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Accuracy-0.03%25%20FS-F7D06A?style=flat-square" alt="0.03% FS">
   <img src="https://img.shields.io/badge/UI-TFT__eSPI-0E766A?style=flat-square" alt="TFT_eSPI">
   <img src="https://img.shields.io/badge/OTA-WiFi-145C82?style=flat-square" alt="WiFi OTA">
-  <img src="https://img.shields.io/badge/Version-v0.19.1-263B74?style=flat-square" alt="v0.19.1">
+  <img src="https://img.shields.io/badge/Version-v0.20.0-263B74?style=flat-square" alt="v0.20.0">
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  A touchscreen pneumatic glue-dispensing weighing controller built on ESP32-2432S028 (CYD, 2.8" 320×240 resistive touch LCD): HX711 closed-loop weighing, optocoupler-isolated pedal control, WiFi OTA / telemetry, with calibration, presets, stats and batch logs.
+  A touchscreen pneumatic glue-dispensing weighing controller built on ESP32-2432S028 (CYD, 2.8" 320×240 resistive touch LCD): HX711 closed-loop weighing, optocoupler-isolated pedal control, WiFi OTA / telemetry, with calibration, presets, stats, batch logs (including FEED flow rate) and an AUTO bottle cycle.
 </p>
 
 <p align="center">
@@ -24,6 +24,8 @@
   <a href="hx711_cyd_wiring_diagram.html">Wiring diagram</a>
   |
   <a href="docs/点胶控制接线方案.md">Dispense wiring notes</a>
+  |
+  <a href="docs/测试分析报告_2026-12-18.md">Test report</a>
   |
   <a href="https://github.com/CDragon123-code/esp32-pneumatic-scale/releases/latest">Download firmware</a>
   |
@@ -48,12 +50,12 @@ The output of a pneumatic glue dispenser depends on air pressure, glue viscosity
 | Main Menu | Weigh / Dispense | Preset Weights |
 | --- | --- | --- |
 | <img src="docs/images/main_menu.png" width="240"> | <img src="docs/images/weigh.png" width="240"> | <img src="docs/images/presets.png" width="240"> |
-| Four-card main menu + time / temperature / battery bar | Live weight, progress bar, START / STOP, TARE | 6 editable preset weights (1–200 g) |
+| Four-card main menu + time / temperature / battery bar | Live weight, progress bar, START / STOP, TARE, AUTO ON / OFF | 6 editable preset weights (1–200 g) |
 
 | Calibration | Settings (sub-menu) | Parameters |
 | --- | --- | --- |
 | <img src="docs/images/calib.png" width="240"> | <img src="docs/images/settings.png" width="240"> | <img src="docs/images/parameters.png" width="240"> |
-| ZERO / SPAN / AUTO / CLEAR with live difference hints | PARAMETERS / STATS / SENSOR / SYSTEM / WIFI | TGT / TOL / FINE / SETTLE, stepped edits saved to NVS |
+| ZERO / SPAN / AUTO / CLEAR with live difference hints | PARAMETERS / STATS / SENSOR / SYSTEM / WIFI | TGT / TOL / FINE / SETTLE (signed: positive delay, negative early cut-off) |
 
 | Stats | Sensor Diagnostics | System Info |
 | --- | --- | --- |
@@ -65,18 +67,19 @@ The output of a pneumatic glue dispenser depends on air pressure, glue viscosity
 | <img src="docs/images/datalog.png" width="240"> | <img src="docs/images/wifi.png" width="240"> |
 | Cut-off weight / final weight after 5 s / difference / average flow (AVG g/s) | Scan / manual SSID + password / forget network |
 
-> Screenshots were captured from the v0.18.0 / v0.19.1 UI (functionally identical to v0.19.1; DATA LOG shows the new layout with AVG g/s); local IP, MAC and nearby WiFi names in `system.png` and `wifi.png` have been masked.
+> Screenshots were captured from the v0.18.0 / v0.19.1 UI; since v0.20.0 the WEIGH page adds the AUTO ON/OFF button and PARAMETERS shows signed SETTLE ms — refer to the device UI for the latest layout. Local IP, MAC and nearby WiFi names in `system.png` and `wifi.png` have been masked.
 
 ## Features
 
 - **Closed-loop weighing**: HX711 with 200 g capacity and 0.03% FS (≈0.06 g) target accuracy; 5-point median + 8-point moving average (0.8 s primary) + fast EMA + 40-point slow average + 200-point deep average, with stability detection, creep criterion, zero tracking and display hysteresis.
-- **Dispensing state machine**: `COARSE → FINE → SETTLE → DONE / OVER`, supporting manual STOP, tare, 200 g overload protection, start lock when uncalibrated, and a 60 s continuous-dispense timeout.
+- **Dispensing state machine**: `COARSE → FINE → SETTLE → DONE / OVER`, supporting manual STOP, tare, 200 g overload protection, start lock when uncalibrated, and a 60 s continuous-dispense timeout. `SETTLE ms` is signed (-3000 ~ +3000 ms, step 100): positive delays cut-off after reaching target, negative predicts an early cut-off from current flow (`margin = max(rate, 0) × |SETTLE| / 1000`).
+- **AUTO bottle cycle**: enable `AUTO ON` on the WEIGH page → place a bottle → runtime auto-tare → wait for zero settle → auto start filling → after DONE/OVER wait for bottle removal (falls back to the last slow weight if removed early) → runtime zero → wait for the next bottle. Manual START/STOP, TARE, leaving WEIGH, timeout or sensor loss exits AUTO.
 - **Calibration**: ZERO at no load, SPAN with a known weight (negative-delta guard), AUTO auto-calibration (waits for creep convergence, then averages 15 s).
-- **Presets & parameters**: 6 editable preset weights; TGT / TOL / FINE / SETTLE adjustable on screen and stored in NVS.
+- **Presets & parameters**: 6 editable preset weights; TGT / TOL / FINE / SETTLE (-3000 ~ +3000 ms) adjustable on screen and stored in NVS.
 - **Multi-page touch UI**: TFT_eSPI full-frame rendering via an 8-bit sprite (320×240, 20 fps), XPT2046 resistive touch, on-screen numeric and text keyboards.
 - **Batch logs**: LittleFS ring file keeps the latest 1024 records (target, cut-off weight, final weight, difference, dispense time, result, average / peak FEED flow in g/s); DATA LOG supports swipe / paging / clear and shows the average flow column (`AVG g/s`).
 - **WiFi / OTA**: scan or manually enter WiFi credentials on screen (stored in NVS); ArduinoOTA and SNTP time sync are enabled once connected.
-- **TCP 8888 telemetry**: `[SCALE]` lines at 1 Hz idle and 10 Hz while dispensing; send `LOGCSV` to export all batch records as CSV in oldest-to-newest order.
+- **TCP 8888 telemetry**: `[SCALE]` lines at 1 Hz idle and 10 Hz while dispensing (v0.20.0 appends an `auto` state field); send `LOGCSV` to export all batch records as CSV in oldest-to-newest order.
 - **Responsive feedback**: touch actions execute on press; cut-off records are written to flash after the screen refresh, so the UI returns to START about 0.1 s after STOP.
 
 ## Board & Hardware Wiring
@@ -148,7 +151,7 @@ See [hx711_cyd_wiring_diagram.html](hx711_cyd_wiring_diagram.html) and [docs/点
 
 ### Prebuilt Firmware
 
-Download `pneumatic_scale_cyd_v0.19.1.bin` (application firmware) from [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases/latest):
+Download `pneumatic_scale_cyd_v0.20.0.bin` (application firmware) from [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases/latest):
 
 - **Existing OTA firmware**: connect the device to WiFi and push with `espota.py` (see OTA Updates below).
 - **First USB flash**: CYD has no auto-download circuit; enter download mode manually: hold BOOT → press RST → release BOOT, then write with `esptool --before no_reset` (bootloader `0x1000` / partitions `0x8000` / boot_app0 `0xe000` / app `0x10000`).
@@ -167,7 +170,7 @@ $fqbn = "esp32:esp32:esp32:FlashMode=dio,FlashFreq=80,CPUFreq=240,PartitionSchem
 & $cli compile --fqbn $fqbn --output-dir build firmware\pneumatic_scale_cyd
 ```
 
-Build footprint for the current version: 928,653 bytes flash (70%), 53,736 bytes static RAM (16%).
+Build footprint for the current version: 932,033 bytes flash (71%), 53,752 bytes static RAM (16%).
 
 ### OTA Updates
 
@@ -192,12 +195,13 @@ Connect to TCP `8888` to receive continuous `[SCALE]` telemetry lines; send `LOG
 
 ```text
 firmware/
-  pneumatic_scale_cyd/      # Main firmware: ESP32-2432S028R (CYD), current v0.19.1
+  pneumatic_scale_cyd/      # Main firmware: ESP32-2432S028R (CYD), current v0.20.0
   pneumatic_scale/          # Early T-Display 1.14" variant (frozen at v0.1.1)
   tft_display_test/         # Display test sketch
 docs/
   开发日志.md               # Full development log / version history / test data
   点胶控制接线方案.md       # Dispense pedal interface & optocoupler options
+  测试分析报告_2026-12-18.md # Dosing accuracy analysis (16 batches, 8G/10G needles)
   images/                   # UI screenshots (masked), wiring framework (EN/ZH), board pinout, photos, HX711 diagrams
 hx711_cyd_wiring_diagram.html  # HX711 + optocoupler dispense wiring diagram
 README.md                   # English README
@@ -216,8 +220,8 @@ qrcode.jpg                  # Author QR code
 
 ## Status
 
-- Current version: **v0.19.1** (see [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases)); see [docs/开发日志.md](docs/开发日志.md) for the full version history and measured data.
-- Hardware verified: HX711 calibration and stability re-tests, closed-loop dispensing start/stop, manual STOP response, LittleFS batch logs (including average / peak FEED flow), WiFi connection / OTA updates / TCP telemetry.
+- Current version: **v0.20.0** (see [Releases](https://github.com/CDragon123-code/esp32-pneumatic-scale/releases)); see [docs/开发日志.md](docs/开发日志.md) for the full version history and measured data. Dosing accuracy test findings (16 batches, 8G/10G needles, pressure 0.4–0.6) are in [docs/测试分析报告_2026-12-18.md](docs/测试分析报告_2026-12-18.md).
+- Hardware verified: HX711 calibration and stability re-tests, closed-loop dispensing start/stop, manual STOP response, LittleFS batch logs (including average / peak FEED flow), WiFi connection / OTA updates / TCP telemetry. v0.20.0 AUTO cycle has been OTA-deployed with telemetry reporting the `auto` field; full auto bottle-cycle flow awaits on-device confirmation.
 - Usage tips: for 200 g / 0.03% FS, calibrate with a weight ≥50 g; wait 1–2 minutes after placing the weight for creep to settle before SPAN; keep the load on the scale for ≥6 s after cut-off so the final stable weight can be logged.
 
 ---

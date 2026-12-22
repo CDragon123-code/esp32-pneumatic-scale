@@ -29,7 +29,8 @@ class Ui {
   void drawKb(const AppState& a);
 
   void drawTileH(int x, int y, int w, int h, const char* label, uint8_t icon);
-  void drawKey(int x, int y, int w, int h, const char* label, bool pressed, uint8_t font = 4);
+  void drawKey(int x, int y, int w, int h, const char* label, bool pressed, uint8_t font = 4,
+               bool active = false);
   void drawRow(const char* label, const char* value, int y, uint16_t color);
 
   TFT_eSPI tft;

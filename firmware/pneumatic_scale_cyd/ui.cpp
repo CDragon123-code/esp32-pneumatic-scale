@@ -38,10 +38,12 @@ const int SET_ROW_H = 36;  // 参数调整页行高
 // 称重页按键
 const int W_BTN_Y = 186;
 const int W_BTN_H = 46;
-const int W_BTN1_X = 10;
-const int W_BTN1_W = 186;
-const int W_BTN2_X = 206;
-const int W_BTN2_W = 104;
+const int W_BTN1_X = 8;
+const int W_BTN1_W = 138;
+const int W_BTN2_X = 152;
+const int W_BTN2_W = 76;
+const int W_BTN3_X = 234;
+const int W_BTN3_W = 78;
 
 // 校准页
 const int CAL_BTN_Y = 158;
@@ -386,6 +388,20 @@ void Ui::drawWeigh(const AppState& a) {
     spr.setTextDatum(TL_DATUM);
     spr.setTextColor(COL_AMBER);
     spr.drawString(buf, 10, 158);
+  } else if (a.autoMode) {
+    const char* msg = "AUTO: place bottle";
+    uint16_t col = COL_GREEN;
+    switch (a.autoState) {
+      case AUTO_WAIT_BOTTLE: msg = "AUTO: place bottle"; break;
+      case AUTO_TARE_SETTLE: msg = "AUTO: taring..."; col = COL_AMBER; break;
+      case AUTO_FILLING: msg = "AUTO: filling..."; col = COL_CYAN; break;
+      case AUTO_WAIT_UNLOAD: msg = "AUTO: remove bottle"; col = COL_AMBER; break;
+      case AUTO_ZERO_WAIT: msg = "AUTO: zeroing..."; col = COL_DIM; break;
+      default: break;
+    }
+    spr.setTextDatum(TL_DATUM);
+    spr.setTextColor(col);
+    spr.drawString(msg, 10, 158);
   } else {
     spr.setTextDatum(TL_DATUM);
     spr.setTextColor(COL_DIM);
@@ -398,11 +414,18 @@ void Ui::drawWeigh(const AppState& a) {
   drawKey(W_BTN1_X, W_BTN_Y, W_BTN1_W, W_BTN_H, run ? "STOP" : "START",
           a.pressed == AC_START_STOP);
   drawKey(W_BTN2_X, W_BTN_Y, W_BTN2_W, W_BTN_H, "TARE", a.pressed == AC_TARE);
+  drawKey(W_BTN3_X, W_BTN_Y, W_BTN3_W, W_BTN_H, a.autoMode ? "AUTO ON" : "AUTO OFF",
+          a.pressed == AC_AUTO_TOGGLE, 2, a.autoMode);
 }
 
-void Ui::drawKey(int x, int y, int w, int h, const char* label, bool pressed, uint8_t font) {
+void Ui::drawKey(int x, int y, int w, int h, const char* label, bool pressed, uint8_t font,
+                 bool active) {
   if (pressed) {
     spr.fillRoundRect(x, y, w, h, 10, COL_BLUE);
+    spr.setTextColor(TFT_BLACK);
+  } else if (active) {
+    spr.fillRoundRect(x, y, w, h, 10, COL_GREEN);
+    spr.drawRoundRect(x, y, w, h, 10, COL_GREEN);
     spr.setTextColor(TFT_BLACK);
   } else {
     spr.fillRoundRect(x, y, w, h, 10, COL_BAR);
@@ -705,7 +728,7 @@ void Ui::drawSettings(const AppState& a) {
   snprintf(vals[0], 16, "%.2f", a.cfg.target);
   snprintf(vals[1], 16, "%.2f", a.cfg.tol);
   snprintf(vals[2], 16, "%.1f", a.cfg.coarseOff);
-  snprintf(vals[3], 16, "%u", a.cfg.settleMs);
+  snprintf(vals[3], 16, "%+d", (int)a.cfg.settleMs);
 
   for (int i = 0; i < 4; i++) {
     int y = CFG_Y[i];
@@ -1080,6 +1103,7 @@ Action Ui::hitTest(const AppState& a, int16_t x, int16_t y) const {
       if (y >= W_BTN_Y && y <= W_BTN_Y + W_BTN_H) {
         if (x >= W_BTN1_X && x <= W_BTN1_X + W_BTN1_W) return AC_START_STOP;
         if (x >= W_BTN2_X && x <= W_BTN2_X + W_BTN2_W) return AC_TARE;
+        if (x >= W_BTN3_X && x <= W_BTN3_X + W_BTN3_W) return AC_AUTO_TOGGLE;
       }
       break;
 
